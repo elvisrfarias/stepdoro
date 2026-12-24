@@ -1,9 +1,7 @@
 import math
-import shutil
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 
 import gi
 
@@ -13,14 +11,17 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .blocker import GRACE, Blocker  # noqa: E402
 from .bridge import Bridge  # noqa: E402
+from .confetti import Confetti  # noqa: E402
 from .core import PRIORITIES, Store, Timer  # noqa: E402
 from .days import days_card  # noqa: E402
 from .draft import DraftDialog  # noqa: E402
 from .face import Face  # noqa: E402
 from .prefs import open_prefs  # noqa: E402
+from .sound import play_sound  # noqa: E402
 from .style import Style  # noqa: E402
 
 APP_ID = "io.github.stepdoro.Stepdoro"
+SOUND_TIMES, SOUND_EVERY = 6, 8  # quantas vezes o aviso toca e de quantos em quantos segundos
 PRIORITY = {"A": ("Agora", "Importante, fazer primeiro"),
             "B": ("Logo", "Importante, pode esperar"),
             "C": ("Depois", "Menos importante")}
@@ -105,16 +106,6 @@ def left(text, *css, **props):
     return Gtk.Label(label=text, css_classes=list(css), wrap=True, xalign=0, **props)
 
 
-def play_chime():
-    player = next(filter(None, map(shutil.which, ("pw-play", "paplay", "aplay"))), None)
-    if player:
-        try:
-            Gio.Subprocess.new([player, str(Path(__file__).with_name("sino.wav"))],
-                               Gio.SubprocessFlags.STDERR_SILENCE)
-        except GLib.Error:
-            pass  # sem som não é motivo para interromper o foco
-
-
 class Window(Adw.ApplicationWindow):
     def __init__(self, app, store):
         super().__init__(application=app, title="Stepdoro", default_width=780,
@@ -134,6 +125,7 @@ class Window(Adw.ApplicationWindow):
         self.closing = False
         self.controls = self.details = self.leave_button = None
         self.hide_id, self.pointer = 0, None
+        self.sound_id = 0
         header = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Stepdoro"))
         header.pack_start(icon_button("emblem-system-symbolic", "Ajustes (Ctrl+,)",
                                       lambda: open_prefs(self)))
@@ -147,8 +139,12 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(header)
         self.toasts = Adw.ToastOverlay(child=self.scroll)
         view.set_content(self.toasts)
-        self.set_content(view)
+        self.confetti = Confetti()
+        over = Gtk.Overlay(child=view)
+        over.add_overlay(self.confetti)
+        self.set_content(over)
         self.connect("close-request", self.on_close)
+        self.connect("notify::is-active", lambda *_: self.is_active() and self.stop_sound())
         for name, keys, callback in (("prefs", "<Control>comma", lambda: open_prefs(self)),
                                      ("new", "<Control>n", self.focus_new),
                                      ("start", "<Control>Return", self.start_shortcut),
@@ -220,6 +216,7 @@ class Window(Adw.ApplicationWindow):
         self.unfullscreen() if self.is_fullscreen() else self.fullscreen()
 
     def on_key(self, _c, key, _code, _state):
+        self.stop_sound()
         if self.get_visible_dialog():
             return False
         if key == Gdk.KEY_Escape and self.is_fullscreen():
@@ -232,6 +229,7 @@ class Window(Adw.ApplicationWindow):
         # o GTK repete o último ponto quando a tela muda; só conta se o mouse andou
         if self.pointer != (x, y):
             self.pointer = (x, y)
+            self.stop_sound()
             self.show_controls()
 
     def show_controls(self):
@@ -619,6 +617,8 @@ class Window(Adw.ApplicationWindow):
 
     # ---------- Foco
     def start(self):
+        self.stop_sound()
+        self.confetti.stop()  # nada se mexendo durante o foco
         self.store.save()
         self.mode, self.captured, self.steps_done = "running", [], 0
         self.resolved = 0
@@ -824,11 +824,13 @@ class Window(Adw.ApplicationWindow):
         self.mode, self.blocker, self.leaving = "done", None, None
         self.render()
         if complete:
+            if self.store.settings["confetti"]:
+                self.confetti.play()
             auto = self.store.settings["auto_break"]
-            self.notify_user("Bloco concluído", "Hora da pausa." if auto else
-                             "Hora de respirar. Quer fazer uma pausa?", chime=True)
-            if auto:
+            if auto:  # antes do aviso, porque trocar de tela silencia o som
                 self.start_break()
+            self.notify_user("Bloco concluído", "Hora da pausa." if auto else
+                             "Hora de respirar. Quer fazer uma pausa?", sound="focus_sound")
 
     def page_done(self):
         minutes = int(self.last_seconds // 60)
@@ -861,6 +863,7 @@ class Window(Adw.ApplicationWindow):
         return box
 
     def start_break(self):
+        self.stop_sound()
         self.mode = "break"
         self.run_timer(self.store.settings["break"] * 60)
 
@@ -871,9 +874,10 @@ class Window(Adw.ApplicationWindow):
 
     def end_break(self):
         self.back_to_setup()
-        self.notify_user("Fim da pausa", "Vamos ao próximo passo pequeno?", chime=True)
+        self.notify_user("Fim da pausa", "Vamos ao próximo passo pequeno?", sound="break_sound")
 
     def back_to_setup(self):
+        self.stop_sound()
         self.stop_tick()
         self.mode = "setup"
         if self.task and self.task["done"]:
@@ -933,12 +937,33 @@ class Window(Adw.ApplicationWindow):
         GLib.idle_add(self.render)
 
     # ---------- Geral
-    def notify_user(self, title, body, chime=False):
+    def notify_user(self, title, body, sound=None):
         note = Gio.Notification.new(title)
         note.set_body(body)
         self.get_application().send_notification("timer", note)
-        if chime and self.store.settings["sound"]:
-            play_chime()
+        if sound and self.store.settings["sound"]:
+            self.repeat_sound(self.store.settings[sound])
+
+    def repeat_sound(self, name):
+        """Repete para quem está longe; para quando a pessoa volta ao Stepdoro."""
+        self.stop_sound()
+        play_sound(name)
+        left_n = SOUND_TIMES - 1
+
+        def again():
+            nonlocal left_n
+            play_sound(name)
+            left_n -= 1
+            if left_n > 0:
+                return GLib.SOURCE_CONTINUE
+            self.sound_id = 0
+            return GLib.SOURCE_REMOVE
+        self.sound_id = GLib.timeout_add_seconds(SOUND_EVERY, again)
+
+    def stop_sound(self):
+        if self.sound_id:
+            GLib.source_remove(self.sound_id)
+            self.sound_id = 0
 
     def show_science(self):
         dialog = Adw.AlertDialog(heading="Em que o Stepdoro se baseia", body=SCIENCE)
@@ -966,6 +991,7 @@ class Window(Adw.ApplicationWindow):
             if not self.get_visible_dialog():
                 self.confirm_close()
             return True
+        self.stop_sound()
         self.stop_tick()
         if getattr(self, "draft", None):
             self.draft.on_closed()

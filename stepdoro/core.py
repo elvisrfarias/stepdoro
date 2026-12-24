@@ -10,11 +10,14 @@ PRIORITIES = ("A", "B", "C")
 DEFAULTS = {
     "theme": "system", "palette": "tomate", "text": "normal", "clock": "ring",
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
-    "halfway": False, "plan": True, "sound": True, "days": True,
+    "halfway": False, "plan": True, "sound": True, "focus_sound": "conquista", "break_sound": "voltar", "confetti": True, "days": True,
     "block": False, "blocked": [], "browser": False,
     "ai": False, "version": 3,
 }
+SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
+    "focus_sound": SOUNDS,
+    "break_sound": SOUNDS,
     "theme": ("system", "light", "dark", "black"),
     "palette": ("tomate", "violeta", "oceano", "floresta", "poente", "grafite"),
     "text": ("normal", "large", "larger"),

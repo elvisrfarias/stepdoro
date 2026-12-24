@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from stepdoro.core import DEFAULTS, Store, Timer, clean_settings, parse_presets
+from stepdoro.core import DEFAULTS, SOUNDS, Store, Timer, clean_settings, parse_presets
 
 
 class CoreTest(unittest.TestCase):
@@ -53,6 +53,12 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(parse_presets("25, 5 10"), [5, 10, 25])
         for text in ("", "a", "0", "181", "1 2 3 4 5 6 7 8 9", "-5"):
             self.assertIsNone(parse_presets(text))
+
+    def test_sounds_exist(self):
+        folder = Path(__file__).parent.parent / "stepdoro"
+        for name in SOUNDS:
+            self.assertTrue((folder / f"{name}.wav").exists(), name)
+        self.assertEqual(clean_settings({"focus_sound": "x"})["focus_sound"], "conquista")
 
     def test_timer_pause(self):
         now = [0]

@@ -1,11 +1,16 @@
 """Tela de ajustes. Tudo vale na hora, sem botão de salvar."""
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gio, GObject, Gtk
 
 from .core import CHOICES, parse_presets
 from .draft import model_row
+from .sound import play_sound
 from .style import PALETTES
 
+SOUND_NAMES = ("Conquista (jogo antigo)", "Nova fase (jogo antigo)", "Brilho", "Marimba", "Sino",
+               "Chamado")
 NAMES = {
+    "focus_sound": ("Fim do foco", SOUND_NAMES),
+    "break_sound": ("Fim da pausa", SOUND_NAMES),
     "theme": ("Tema", ("Igual ao sistema", "Claro", "Escuro", "Preto total")),
     "text": ("Tamanho do texto", ("Normal", "Grande", "Maior")),
     "clock": ("Relógio", ("Anel com números", "Anel sem números", "Barra", "Só números")),
@@ -81,6 +86,16 @@ def open_prefs(window):
         row.connect("notify::active", lambda r, _p: change(key, r.get_active()))
         return row
 
+    def sound_combo(key):
+        row = combo(key)
+        row.connect("notify::selected", lambda *_: play_sound(store.settings[key]))
+        listen = Gtk.Button(icon_name="media-playback-start-symbolic", tooltip_text="Ouvir",
+                            valign=Gtk.Align.CENTER, css_classes=["flat"])
+        listen.connect("clicked", lambda *_: play_sound(store.settings[key]))
+        row.add_suffix(listen)
+        sound.bind_property("active", row, "sensitive", GObject.BindingFlags.SYNC_CREATE)
+        return row
+
     colors = Adw.ActionRow(title="Cor")
     first = None
     for key, (name, _a, _b) in PALETTES.items():
@@ -127,7 +142,10 @@ def open_prefs(window):
     group("Durante o foco",
           switch("halfway", "Lembrete no meio do bloco", "Pergunta se você ainda está na tarefa"),
           switch("plan", "Plano “se… então…”", "Mostra o campo antes de começar"),
-          switch("sound", "Som", "Um sino suave no fim do bloco e da pausa"))
+          switch("confetti", "Confete", "Comemora quando o tempo do bloco acaba"))
+    sound = switch("sound", "Tocar som",
+                   "Repete até você voltar ao Stepdoro, no máximo 6 vezes")
+    group("Som", sound, sound_combo("focus_sound"), sound_combo("break_sound"))
 
     apps = Adw.ActionRow(title="Apps bloqueados", activatable=True)
     apps.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
