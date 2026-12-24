@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="estilo.css"></head>
+<body class="popup"><h1 id="titulo">Stepdoro</h1><p id="conexao" class="fraco"></p>
+<div class="linha" id="iniciar"><input id="minutos" type="number" min="1" max="180" value="25" aria-label="Minutos">
+min <button id="comecar">Começar foco</button></div>
+<div class="linha" id="encerrar"><button id="parar">Encerrar em 30 s</button></div>
+<fieldset id="ajustes">
+<label><input type="radio" name="modo" value="bloquear">Bloquear estes sites</label>
+<label><input type="radio" name="modo" value="permitir">Permitir só estes sites</label>
+<textarea id="sites" aria-label="Sites, um por linha" spellcheck="false"></textarea>
+<label><input type="checkbox" id="semGuias">Não abrir guias novas</label>
+</fieldset><p id="aviso" class="fraco" role="status"></p>
+<script src="regras.js"></script><script src="popup.js"></script></body></html>
