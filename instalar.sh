@@ -11,8 +11,9 @@ desktop=$base/applications/$id.desktop
 icon_name=$id-tomate
 icons=$base/icons/hicolor/scalable/apps
 icon=$icons/$icon_name.svg
+auto=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop  # ligado em Ajustes
 if [ "$1" = "--remover" ]; then
-    rm -f "$desktop" "$icon" "$icons/$id.svg"
+    rm -f "$desktop" "$auto" "$icon" "$icons/$id.svg"
     echo "Atalho removido. Suas tarefas continuam em $base/stepdoro."
     exit
 fi
@@ -30,4 +31,5 @@ Icon=$icon_name
 Categories=Utility;
 StartupNotify=true
 EOF
+if [ -f "$auto" ]; then cp "$desktop" "$auto"; fi  # acompanha a pasta nova
 echo "Pronto: procure por Stepdoro no menu de aplicativos."

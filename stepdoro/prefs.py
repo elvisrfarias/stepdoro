@@ -1,6 +1,7 @@
 """Tela de ajustes. Tudo vale na hora, sem botão de salvar."""
 from gi.repository import Adw, Gio, GObject, Gtk
 
+from . import autostart
 from .core import CHOICES, parse_presets
 from .draft import model_row
 from .sound import play_sound
@@ -146,6 +147,19 @@ def open_prefs(window):
     sound = switch("sound", "Tocar som",
                    "Repete até você voltar ao Stepdoro, no máximo 6 vezes")
     group("Som", sound, sound_combo("focus_sound"), sound_combo("break_sound"))
+
+    ready = autostart.available()
+    login = Adw.SwitchRow(title="Abrir ao ligar o computador", active=autostart.enabled(),
+                          sensitive=ready, subtitle="Logo depois de entrar na sua conta" if ready
+                          else "Antes, rode ./instalar.sh na pasta do projeto")
+
+    def set_login(row, _p):
+        try:
+            autostart.set_enabled(row.get_active())
+        except OSError:
+            dialog.add_toast(Adw.Toast(title="Não consegui mudar o início automático."))
+    login.connect("notify::active", set_login)
+    group("Sistema", login)
 
     apps = Adw.ActionRow(title="Apps bloqueados", activatable=True)
     apps.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
