@@ -130,7 +130,7 @@ class DaysGrid(Gtk.Widget):
         return True
 
 
-def days_card(store):
+def days_card(store, open_period):
     since = first_day(date.today(), WEEKS).isoformat()
     active = {d for log in (store.log, store.done) for d, n in log.items() if n > 0 and d >= since}
     icon = Gtk.Image(icon_name="x-office-calendar-symbolic", css_classes=["clock"])
@@ -142,6 +142,10 @@ def days_card(store):
     head = Gtk.Box(spacing=8)
     for child in (icon, title, total):
         head.append(child)
+    more = Gtk.Button(label="Ver por período", css_classes=["quick"], valign=Gtk.Align.CENTER,
+                      tooltip_text="Foco e descanso por dia, semana ou mês (Ctrl+R)")
+    more.connect("clicked", lambda *_: open_period())
+    head.append(more)
     grid = DaysGrid(store, icon)
     grid.update_property([Gtk.AccessibleProperty.LABEL], [f"Seus dias. {total.get_label()}"])
     card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["card", "days"])

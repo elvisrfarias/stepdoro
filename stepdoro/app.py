@@ -16,6 +16,7 @@ from .core import PRIORITIES, Store, Timer  # noqa: E402
 from .days import days_card  # noqa: E402
 from .draft import DraftDialog  # noqa: E402
 from .face import Face  # noqa: E402
+from .period import PeriodDialog  # noqa: E402
 from .prefs import open_prefs  # noqa: E402
 from .sound import play_sound  # noqa: E402
 from .style import Style  # noqa: E402
@@ -46,7 +47,7 @@ SAMPLES = (
 )
 SHORTCUTS = (("Nova tarefa", "<Control>n"), ("Começar o bloco", "<Control>Return"),
              ("Pausar ou continuar", "<Control>p"), ("Tela cheia", "F11"),
-             ("Ajustes", "<Control>comma"),
+             ("Resumo por período", "<Control>r"), ("Ajustes", "<Control>comma"),
              ("Fechar", "<Control>w"))
 
 
@@ -149,6 +150,7 @@ class Window(Adw.ApplicationWindow):
                                      ("new", "<Control>n", self.focus_new),
                                      ("start", "<Control>Return", self.start_shortcut),
                                      ("pause", "<Control>p", self.pause_shortcut),
+                                     ("period", "<Control>r", self.open_period),
                                      ("fullscreen", "F11", self.toggle_fullscreen),
                                      ("close", "<Control>w", self.close)):
             action = Gio.SimpleAction.new(name, None)
@@ -343,7 +345,7 @@ class Window(Adw.ApplicationWindow):
                           lambda e, _p: self.remember("later", e.get_expanded()))
             box.append(later)
         if self.store.settings["days"]:
-            box.append(days_card(self.store))
+            box.append(days_card(self.store, self.open_period))
         return box
 
     def welcome(self):
@@ -456,6 +458,10 @@ class Window(Adw.ApplicationWindow):
         card.append(line(text, actions, spacing=16))
         card.append(reveal)
         return card
+
+    def open_period(self):
+        if self.mode == "setup" and not self.get_visible_dialog():
+            PeriodDialog(self.store).present(self)
 
     def open_draft(self):
         self.draft = DraftDialog(self, self.new_entry.get_text())

@@ -57,6 +57,8 @@ window.stepdoro { font-size: %(size)d%%; }
     font-size: 115%%; font-weight: 700; }
 .controls .control.text-button { padding: 0 6px; }
 .days { border-radius: 18px; padding: 16px 18px; }
+.total { border-radius: 18px; padding: 14px 18px; }
+.total .value { font-size: 160%%; font-weight: 800; }
 .now { border-radius: 20px; padding: 16px 18px; }
 .badge { background-image: linear-gradient(135deg, %(a)s, %(b)s); color: white;
     border-radius: 99px; padding: 22px; }

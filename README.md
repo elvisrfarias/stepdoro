@@ -34,6 +34,8 @@ Também tem:
 - **Anotar para depois:** guarda a ideia que apareceu no meio do foco.
 - **Seus dias:** um quadro com os dias em que você usou o app. Passe o mouse em um dia para
   ver o foco líquido, os pomodoros, o descanso e os itens feitos.
+- **Resumo por período:** em "Ver por período", escolha as datas e compare foco e descanso
+  por dia, semana ou mês.
 
 ## Instalar
 
@@ -59,6 +61,7 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 | `Ctrl+N` | Nova tarefa |
 | `Ctrl+Enter` | Começar o bloco |
 | `Ctrl+P` | Pausar ou continuar |
+| `Ctrl+R` | Resumo por período |
 | `F11` | Tela cheia (`Esc` sai) |
 | `Ctrl+,` | Ajustes |
 | `Ctrl+W` | Fechar |
