@@ -68,8 +68,20 @@ class CoreTest(unittest.TestCase):
         now[0] = 500
         self.assertEqual(t.remaining, 40)
         t.toggle()
+        self.assertEqual(t.paused_seconds, 480)
         now[0] = 1000
-        self.assertEqual(t.remaining, 0)
+        self.assertEqual((t.remaining, t.paused_seconds), (0, 480))
+
+    def test_day_stats(self):
+        s = Store(self.path)
+        s.log_block(1500.9, True, 30)
+        s.log_block(300, False)
+        s.log_block(0.5, False)  # menos de 1 segundo não conta
+        s.log_rest(290)
+        again = Store(self.path)
+        self.assertEqual(list(again.log.values()), [1800])
+        self.assertEqual(list(again.stats.values()), [
+            {"focus": 1800, "paused": 30, "full": 1, "partial": 1, "rest": 290}])
 
 
 if __name__ == "__main__":

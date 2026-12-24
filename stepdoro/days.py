@@ -5,6 +5,7 @@ from gi.repository import Graphene, Gsk, Gtk, Pango
 
 MONTHS = ("jan", "fev", "mar", "abr", "mai", "jun",
           "jul", "ago", "set", "out", "nov", "dez")
+WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 CELL, GAP, LEFT, TOP, WEEKS = 17, 4, 34, 20, 27
 STEP = CELL + GAP
 SHADES = (0.10, 0.27, 0.46, 0.68, 1.0)
@@ -27,15 +28,33 @@ def first_day(today, weeks):
     return today - timedelta(days=(today.weekday() + 1) % 7 + 7 * (weeks - 1))
 
 
-def describe(day, seconds, done):
-    parts = []
-    if seconds > 0:
-        parts.append(f"{int(seconds // 60)} min de foco" if seconds >= 60
-                     else "menos de 1 min de foco")
-    if done > 0:
-        parts.append("1 item feito" if done == 1 else f"{done} itens feitos")
-    when = f"{day.day} de {MONTHS[day.month - 1]}"
-    return f"{when}: {' e '.join(parts) or 'sem registro'}"
+def duration(seconds):
+    minutes = int(seconds // 60)
+    if minutes >= 60:
+        return f"{minutes // 60} h {minutes % 60:02d} min"
+    return f"{minutes} min" if minutes or seconds <= 0 else "menos de 1 min"
+
+
+def describe(day, seconds, done, stats):
+    """Texto ao passar o mouse, uma informação por linha."""
+    lines = [f"{WEEKDAYS[day.weekday()]}, {day.day} de {MONTHS[day.month - 1]}"]
+    if not (seconds > 0 or done > 0 or stats):
+        return f"{lines[0]}\nSem registro"
+    lines.append(f"Foco líquido: {duration(seconds)}")
+    if stats:
+        full, partial = stats.get("full", 0), stats.get("partial", 0)
+        blocks = f"Pomodoros completos: {full}"
+        if partial:
+            blocks += f" (+ {partial} {'interrompido' if partial == 1 else 'interrompidos'})"
+        lines += [blocks, f"Descanso: {duration(stats.get('rest', 0))}"]
+        if stats.get("paused", 0) > 0:
+            lines.append(f"Foco pausado: {duration(stats['paused'])}")
+    lines.append(f"Itens feitos: {done}")
+    missing = seconds - stats.get("focus", 0)
+    if missing > 0:  # foco de antes de o app contar blocos e descanso
+        lines.append("Pomodoros e descanso não eram registrados" if not stats else
+                     f"{duration(missing)} de foco sem registro de pomodoros e descanso")
+    return "\n".join(lines)
 
 
 class DaysGrid(Gtk.Widget):
@@ -106,7 +125,8 @@ class DaysGrid(Gtk.Widget):
         day = first_day(date.today(), self.weeks()) + timedelta(days=7 * week + row)
         if day > date.today():
             return False
-        tooltip.set_text(describe(day, *self.data(day)))
+        stats = self.store.stats.get(day.isoformat(), {})
+        tooltip.set_text(describe(day, *self.data(day), stats))
         return True
 
 

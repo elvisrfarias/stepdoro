@@ -820,7 +820,7 @@ class Window(Adw.ApplicationWindow):
             self.details.force_close()
         complete = self.timer.remaining <= 0
         self.last_seconds = self.timer.elapsed
-        self.store.log_seconds(self.last_seconds)
+        self.store.log_block(self.last_seconds, complete, self.timer.paused_seconds)
         self.mode, self.blocker, self.leaving = "done", None, None
         self.render()
         if complete:
@@ -879,6 +879,8 @@ class Window(Adw.ApplicationWindow):
     def back_to_setup(self):
         self.stop_sound()
         self.stop_tick()
+        if self.mode == "break":  # no fim da pausa ou ao encerrar antes
+            self.store.log_rest(self.timer.elapsed)
         self.mode = "setup"
         if self.task and self.task["done"]:
             self.task = None
@@ -998,7 +1000,9 @@ class Window(Adw.ApplicationWindow):
         if self.bridge:
             self.bridge.stop()
         if self.mode == "running":
-            self.store.log_seconds(self.timer.elapsed)
+            self.store.log_block(self.timer.elapsed, False, self.timer.paused_seconds)
+        elif self.mode == "break":
+            self.store.log_rest(self.timer.elapsed)
         self.store.save()
         return False
 

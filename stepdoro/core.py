@@ -75,6 +75,7 @@ class Store:
         self.path = Path(path or default_path())
         self.tasks, self.later, self.log = [], [], {}
         self.done = {}  # itens concluídos por dia
+        self.stats = {}  # por dia: blocos, descanso e pausas (ver add_stats)
         self.settings = clean_settings(None)
         if self.path.exists():
             try:
@@ -83,6 +84,7 @@ class Store:
                 self.later = data["later"]
                 self.log = data["log"]
                 self.done = data.get("done", {})
+                self.stats = data.get("stats", {})
                 self.settings = clean_settings(data.get("settings"))
             except (ValueError, KeyError, TypeError):
                 # Nunca sobrescreve um arquivo ilegível: guarda uma cópia.
@@ -93,7 +95,7 @@ class Store:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(
             {"tasks": self.tasks, "later": self.later, "log": self.log, "done": self.done,
-             "settings": self.settings},
+             "stats": self.stats, "settings": self.settings},
             ensure_ascii=False, indent=2), "utf-8")
         tmp.replace(self.path)
 
@@ -153,9 +155,23 @@ class Store:
         self.later.pop(index)
         self.save()
 
-    def log_seconds(self, seconds):
-        day = date.today().isoformat()
-        self.log[day] = self.log.get(day, 0) + int(seconds)
+    def add_stats(self, **values):
+        """Soma no dia de hoje: full e partial em blocos; focus, paused e rest em segundos."""
+        day = self.stats.setdefault(date.today().isoformat(), {})
+        for key, value in values.items():
+            day[key] = day.get(key, 0) + int(value)
+
+    def log_block(self, seconds, complete, paused=0):
+        """Fim de um bloco. O foco é líquido: não inclui o tempo pausado."""
+        seconds, day = int(seconds), date.today().isoformat()
+        if seconds > 0:
+            self.log[day] = self.log.get(day, 0) + seconds
+            self.add_stats(focus=seconds, paused=paused, full=complete, partial=not complete)
+        self.save()
+
+    def log_rest(self, seconds):
+        if int(seconds) > 0:
+            self.add_stats(rest=seconds)
         self.save()
 
     def mark(self, item, done):
@@ -174,6 +190,7 @@ class Timer:
     def __init__(self, seconds, clock=time.monotonic):
         self.total, self.clock = seconds, clock
         self._elapsed, self._since = 0.0, clock()
+        self._paused, self._stopped = 0.0, None  # tempo parado e início da pausa atual
 
     @property
     def paused(self):
@@ -185,11 +202,17 @@ class Timer:
         return min(self.total, self._elapsed + run)
 
     @property
+    def paused_seconds(self):
+        return self._paused + (self.clock() - self._stopped if self.paused else 0)
+
+    @property
     def remaining(self):
         return self.total - self.elapsed
 
     def toggle(self):
         if self.paused:
+            self._paused, self._stopped = self.paused_seconds, None
             self._since = self.clock()
         else:
             self._elapsed, self._since = self.elapsed, None
+            self._stopped = self.clock()

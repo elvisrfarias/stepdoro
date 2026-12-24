@@ -32,7 +32,8 @@ Também tem:
 - **Não consigo começar:** em "Tempo e opções", ajuda a escolher uma ação de até 2 minutos.
 - **Plano "se… então…":** o que fazer quando vier a distração.
 - **Anotar para depois:** guarda a ideia que apareceu no meio do foco.
-- **Seus dias:** um quadro com os dias em que você usou o app.
+- **Seus dias:** um quadro com os dias em que você usou o app. Passe o mouse em um dia para
+  ver o foco líquido, os pomodoros, o descanso e os itens feitos.
 
 ## Instalar
 
