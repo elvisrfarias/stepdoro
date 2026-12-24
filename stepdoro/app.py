@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from .blocker import Blocker  # noqa: E402
+from .blocker import GRACE, Blocker  # noqa: E402
 from .bridge import Bridge  # noqa: E402
 from .core import PRIORITIES, Store, Timer  # noqa: E402
 from .days import days_card  # noqa: E402
@@ -646,10 +646,10 @@ class Window(Adw.ApplicationWindow):
     def warn_blocked(self, app_id, can_extend):
         info = next((a for a in Gio.AppInfo.get_all() if a.get_id() == app_id + ".desktop"), None)
         name = info.get_display_name() if info else app_id
-        note = Gio.Notification.new(f"{name} vai fechar em 10 segundos")
+        note = Gio.Notification.new(f"{name} vai fechar em {GRACE} segundos")
         note.set_body("Você escolheu bloquear durante o foco. Salve o que precisar.")
         note.set_priority(Gio.NotificationPriority.URGENT)
-        toast = Adw.Toast(title=f"{name} vai fechar em 10 segundos", use_markup=False, timeout=9,
+        toast = Adw.Toast(title=f"{name} vai fechar em {GRACE} segundos", use_markup=False, timeout=GRACE,
                           priority=Adw.ToastPriority.HIGH)
         if can_extend:
             target = GLib.Variant("s", app_id)
@@ -705,7 +705,7 @@ class Window(Adw.ApplicationWindow):
     def tick(self):
         self.ticks += 1
         if self.locked() and self.timer.remaining > 0:
-            if self.ticks % 8 == 0:  # a cada 2 segundos
+            if self.ticks % 4 == 0:  # a cada segundo
                 self.blocker.poll()
             if self.leaving:
                 self.update_leave()

@@ -75,7 +75,7 @@ tempos de foco e pausa, som e lembretes.
 
 Em Ajustes > Bloqueio. Vale só durante o foco:
 
-- O app bloqueado ainda abre. O Stepdoro avisa e, 10 segundos depois, pede para ele fechar.
+- O app bloqueado ainda abre. O Stepdoro avisa e, 5 segundos depois, pede para ele fechar.
   Salve seu trabalho antes.
 - Cada app pode ganhar mais 1 minuto, uma vez por bloco.
 - O Stepdoro nunca força o fechamento, então um app pode ignorar o pedido.

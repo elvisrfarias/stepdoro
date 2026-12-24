@@ -139,7 +139,7 @@ def open_prefs(window):
     count()
     apps.connect("activated", lambda *_: dialog.push_subpage(apps_page(window, count)))
     blocking = (switch("block", "Bloquear apps durante o foco",
-                       "Avisa 10 segundos antes de fechar. Salve seu trabalho."),
+                       "Avisa 5 segundos antes de fechar. Salve seu trabalho."),
                 apps,
                 switch("browser", "Conectar à extensão do Firefox",
                        "Bloqueia sites junto com o foco. A conexão não sai do computador."))

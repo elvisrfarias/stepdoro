@@ -47,15 +47,15 @@ class BlockerTest(unittest.TestCase):
         b = Blocker(["jogo"], lambda *a: warned.append(a), lambda ids: running,
                     lambda *a: killed.append(a), lambda: now[0])
         b.poll()
-        now[0] = 9
+        now[0] = 4
         b.poll()
         self.assertEqual((warned, killed), ([("jogo", True)], []))
         self.assertTrue(b.more_time("jogo"))
         self.assertFalse(b.more_time("jogo"))
-        now[0] = 60
+        now[0] = 63
         b.poll()
         self.assertEqual(killed, [])
-        now[0] = 70
+        now[0] = 64
         b.poll()
         self.assertEqual(killed, [(7, signal.SIGTERM)])
         running.clear()

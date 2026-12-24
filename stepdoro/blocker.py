@@ -15,7 +15,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-GRACE, EXTRA, RETRY = 10, 60, 30
+GRACE, EXTRA, RETRY = 5, 60, 30
 SNAP = re.compile(r"^snap\.([^.]+)\..+\.(?:scope|service)$")
 UNITS = (re.compile(r"^app-(?:gnome-|flatpak-)?(.+)-\d+\.scope$"),
          re.compile(r"^app-(?:gnome-|flatpak-)?(.+?)(?:@.*)?\.service$"),
