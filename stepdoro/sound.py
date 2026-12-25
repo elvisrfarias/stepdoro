@@ -8,9 +8,14 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from .core import SANDBOX
+
+# O pw-play existe no Flatpak, mas lá só a saída do PulseAudio é liberada.
+PLAYERS = ("paplay",) if SANDBOX else ("pw-play", "paplay", "aplay")
+
 
 def play_sound(name):
-    player = next(filter(None, map(shutil.which, ("pw-play", "paplay", "aplay"))), None)
+    player = next(filter(None, map(shutil.which, PLAYERS)), None)
     if player:
         try:
             Gio.Subprocess.new([player, str(Path(__file__).with_name(f"{name}.wav"))],
@@ -24,12 +29,13 @@ VOLUMES = {"low": 0.3, "medium": 0.6, "high": 1.0}
 
 def raw_player(rate):
     """Comando que toca amostras de 16 bits recebidas pela entrada padrão."""
-    for name, args in (("pw-play", ["--raw", "--format=s16", "--channels=1", f"--rate={rate}", "-"]),
-                       ("paplay", ["--raw", "--format=s16le", "--channels=1", f"--rate={rate}"]),
-                       ("aplay", ["-q", "-t", "raw", "-f", "S16_LE", "-c", "1", "-r", str(rate)])):
+    args = {"pw-play": ["--raw", "--format=s16", "--channels=1", f"--rate={rate}", "-"],
+            "paplay": ["--raw", "--format=s16le", "--channels=1", f"--rate={rate}"],
+            "aplay": ["-q", "-t", "raw", "-f", "S16_LE", "-c", "1", "-r", str(rate)]}
+    for name in PLAYERS:
         path = shutil.which(name)
         if path:
-            return [path, *args]
+            return [path, *args[name]]
     return None
 
 
