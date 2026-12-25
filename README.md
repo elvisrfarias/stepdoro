@@ -84,8 +84,18 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 
 ### Flatpak (em teste)
 
-A receita está em `flatpak/`, e o GitHub gera o pacote `stepdoro.flatpak` na aba Actions. O
-Flatpak isola o app do resto do sistema, então nele não funcionam o bloqueio de apps, o lembrete
+Funciona em qualquer distro com [Flatpak](https://flatpak.org/setup/), em computadores Intel ou
+AMD de 64 bits; por enquanto só foi testado no Ubuntu 26.04. Baixe o `stepdoro.flatpak` da
+[versão mais recente](https://github.com/elvisrfarias/stepdoro/releases/latest) e, na pasta do
+arquivo:
+
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --user ./stepdoro.flatpak
+
+Na primeira vez ele também baixa a base do GNOME, que é grande. Para atualizar, baixe e instale
+a versão nova.
+
+A receita está em `flatpak/`. O Flatpak isola o app do resto do sistema, então nele não funcionam o bloqueio de apps, o lembrete
 com o app fechado e a abertura ao ligar o computador.
 
 ## Atalhos

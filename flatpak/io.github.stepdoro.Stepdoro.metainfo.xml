@@ -12,5 +12,8 @@
   </description>
   <launchable type="desktop-id">io.github.stepdoro.Stepdoro.desktop</launchable>
   <url type="homepage">https://github.com/elvisrfarias/stepdoro</url>
+  <releases>
+    <release version="1.0.0" date="2026-12-25"/>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>
