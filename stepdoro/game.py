@@ -5,6 +5,8 @@ Tudo é calculado do histórico de foco: nada a mais fica salvo.
 import random
 from datetime import date, timedelta
 
+from .i18n import _
+
 START_XP, GOAL_XP = 20, 50  # por começar o dia e por bater a meta; cada minuto de foco vale 1
 START_MINUTES = 2  # foco mínimo para ganhar os pontos de começar o dia
 SHIELD_EVERY, MAX_SHIELDS = 5, 2
@@ -75,7 +77,7 @@ def milestone(before, after, goal):
     """Maior marco cruzado entre dois totais de minutos, ou None."""
     if not goal:
         return None
-    return next((text for percent, text in MILESTONES
+    return next((_(text) for percent, text in MILESTONES
                  if before * 100 < goal * percent <= after * 100), None)
 
 
@@ -84,25 +86,30 @@ def headline(reached, complete, last=None):
 
     last é o título anterior, para o elogio não se repetir em seguida.
     """
-    return reached or (random.choice([p for p in PRAISE if p != last]) if complete else "Bloco encerrado 👍")
+    if complete:
+        return reached or random.choice([p for p in map(_, PRAISE) if p != last])
+    return reached or _("Bloco encerrado 👍")
 
 
 def rewards(before, after):
     """O que o bloco rendeu, uma frase por item."""
     lines = []
     if after["level"] > before["level"]:
-        lines.append(f"⭐ Você chegou ao nível {after['level']}")
+        lines.append(_("⭐ Você chegou ao nível {level}", level=after['level']))
     if after["streak"] > before["streak"]:
         n = after["streak"]
-        lines.append("🔥 Sequência começada" if n == 1 else f"🔥 {n} metas seguidas")
+        lines.append(_("🔥 Sequência começada") if n == 1 else _("🔥 {n} metas seguidas", n=n))
     if after["shields"] > before["shields"]:
-        lines.append("🛡️ Novo escudo: cobre um dia sem meta")
+        lines.append(_("🛡️ Novo escudo: cobre um dia sem meta"))
     had = unlocked(before)
-    lines += [f"🏆 Conquista: {name}" for name in unlocked(after) if name not in had]
+    lines += [_("🏆 Conquista: {name}", name=_(name)) for name in unlocked(after)
+              if name not in had]
     return lines
 
 
 def blocks_left(missing, minutes):
     """'Faltam 4 blocos de 25 min' para a meta."""
     n = -(-missing // minutes)
-    return f"Falta 1 bloco de {minutes} min" if n == 1 else f"Faltam {n} blocos de {minutes} min"
+    if n == 1:
+        return _("Falta 1 bloco de {minutes} min", minutes=minutes)
+    return _("Faltam {n} blocos de {minutes} min", n=n, minutes=minutes)

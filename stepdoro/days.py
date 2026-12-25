@@ -3,12 +3,30 @@ from datetime import date, timedelta
 
 from gi.repository import Graphene, Gsk, Gtk, Pango
 
+from .i18n import _, decimal
+
 MONTHS = ("jan", "fev", "mar", "abr", "mai", "jun",
           "jul", "ago", "set", "out", "nov", "dez")
 WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 CELL, GAP, LEFT, TOP, WEEKS = 17, 4, 34, 20, 27
 STEP = CELL + GAP
 SHADES = (0.10, 0.27, 0.46, 0.68, 1.0)
+
+
+def month(day):
+    return _(MONTHS[day.month - 1])
+
+
+def weekday(index):
+    return _(WEEKDAYS[index])
+
+
+def short_weekday(index):
+    return _(WEEKDAYS[index][:3].lower())
+
+
+def short(day):
+    return _("{day} de {month}", day=day.day, month=month(day))
 
 
 def level(seconds, goal=0):
@@ -29,29 +47,37 @@ def duration(seconds):
     minutes = int(seconds // 60)
     if minutes >= 60:
         return f"{minutes // 60} h" + (f" {minutes % 60:02d} min" if minutes % 60 else "")
-    return f"{minutes} min" if minutes or seconds <= 0 else "menos de 1 min"
+    return f"{minutes} min" if minutes or seconds <= 0 else _("menos de 1 min")
+
+
+def blocks(full, partial):
+    text = _("Pomodoros completos: {n}", n=full)
+    if partial:
+        text += (_(" (+ 1 interrompido)") if partial == 1 else
+                 _(" (+ {n} interrompidos)", n=partial))
+    return text
 
 
 def describe(day, seconds, goal, stats):
     """Texto ao passar o mouse, uma informação por linha."""
-    lines = [f"{WEEKDAYS[day.weekday()]}, {day.day} de {MONTHS[day.month - 1]}"]
+    lines = [f"{weekday(day.weekday())}, {short(day)}"]
     if not (seconds > 0 or stats):
-        return f"{lines[0]}\nSem registro"
-    lines.append(f"Foco líquido: {duration(seconds)}")
+        return lines[0] + "\n" + _("Sem registro")
+    lines.append(_("Foco líquido: {time}", time=duration(seconds)))
     if goal:
-        lines.append(f"Meta: {duration(goal * 60)}" + (" (batida)" if seconds >= goal * 60 else ""))
+        lines.append(_("Meta: {time}", time=duration(goal * 60))
+                     + (_(" (batida)") if seconds >= goal * 60 else ""))
     if stats:
         full, partial = stats.get("full", 0), stats.get("partial", 0)
-        blocks = f"Pomodoros completos: {full}"
-        if partial:
-            blocks += f" (+ {partial} {'interrompido' if partial == 1 else 'interrompidos'})"
-        lines += [blocks, f"Descanso: {duration(stats.get('rest', 0))}"]
+        lines += [blocks(full, partial), _("Descanso: {time}",
+                                           time=duration(stats.get('rest', 0)))]
         if stats.get("paused", 0) > 0:
-            lines.append(f"Foco pausado: {duration(stats['paused'])}")
+            lines.append(_("Foco pausado: {time}", time=duration(stats['paused'])))
     missing = seconds - stats.get("focus", 0)
     if missing > 0:  # foco de antes de o app contar blocos e descanso
-        lines.append("Pomodoros e descanso não eram registrados" if not stats else
-                     f"{duration(missing)} de foco sem registro de pomodoros e descanso")
+        lines.append(_("Pomodoros e descanso não eram registrados") if not stats else
+                     _("{time} de foco sem registro de pomodoros e descanso",
+                       time=duration(missing)))
     return "\n".join(lines)
 
 
@@ -94,8 +120,8 @@ class DaysGrid(Gtk.Widget):
         start = first_day(today, weeks)
         soft = self.get_color().copy()
         soft.alpha = 0.7
-        for row, name in ((1, "seg"), (3, "qua"), (5, "sex")):
-            self.write(snapshot, name, 0, TOP + row * STEP + 1, soft)
+        for row, name in ((1, 0), (3, 2), (5, 4)):
+            self.write(snapshot, short_weekday(name), 0, TOP + row * STEP + 1, soft)
         month, free = None, 0
         for week in range(weeks):
             sunday, x = start + timedelta(days=7 * week), LEFT + week * STEP
@@ -103,17 +129,17 @@ class DaysGrid(Gtk.Widget):
                 month = sunday.month
                 # não escreve por cima do mês anterior nem corta o último
                 if x >= free and x + 26 <= self.get_width():
-                    free = x + self.write(snapshot, MONTHS[month - 1], x, 0, soft) + 6
+                    free = x + self.write(snapshot, _(MONTHS[month - 1]), x, 0, soft) + 6
             for row in range(7):
                 day = sunday + timedelta(days=row)
                 if day <= today:
                     self.cell(snapshot, x, TOP + row * STEP, level(*self.data(day)))
         y = TOP + 7 * STEP + 5
-        x = LEFT + self.write(snapshot, "Menos", LEFT, y + 1, soft) + 6
+        x = LEFT + self.write(snapshot, _("Menos"), LEFT, y + 1, soft) + 6
         for shade in range(5):
             self.cell(snapshot, x, y, shade)
             x += STEP
-        self.write(snapshot, "Mais", x + 2, y + 1, soft)
+        self.write(snapshot, _("Mais"), x + 2, y + 1, soft)
 
     def on_tooltip(self, _widget, x, y, _keyboard, tooltip):
         week, row = int((x - LEFT) // STEP), int((y - TOP) // STEP)
@@ -137,26 +163,26 @@ def week_card(store, change_goal):
         seconds, goal = store.log.get(day.isoformat(), 0), store.goal(day)
         total, wanted = total + seconds, wanted + goal * 60
         hit = seconds > 0 and seconds >= goal * 60
-        name = Gtk.Label(label=WEEKDAYS[day.weekday()][:3].lower(),
+        name = Gtk.Label(label=short_weekday(day.weekday()),
                          css_classes=["caption", "heading" if day == today else "dim-label"])
         bar = Gtk.ProgressBar(orientation=Gtk.Orientation.VERTICAL, inverted=True, vexpand=True,
                               halign=Gtk.Align.CENTER, css_classes=["week"],
                               fraction=1 if hit else seconds / (goal * 60) if goal else 0)
         foot = (Gtk.Image(icon_name="object-select-symbolic", css_classes=["clock"]) if hit else
-                Gtk.Label(label=hours(goal * 60) if goal else "folga",
+                Gtk.Label(label=hours(goal * 60) if goal else _("folga"),
                           css_classes=["caption", "dim-label"]))
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, height_request=96,
-                         tooltip_text=f"{WEEKDAYS[day.weekday()]}: {duration(seconds)}"
-                         + (f" de {duration(goal * 60)}" if goal else " (folga)"))
+                         tooltip_text=f"{weekday(day.weekday())}: {duration(seconds)}"
+                         + (_(" de {time}", time=duration(goal * 60)) if goal else _(" (folga)")))
         for child in (name, bar, foot):
             column.append(child)
         row.append(column)
     head = Gtk.Box(spacing=8)
-    head.append(Gtk.Label(label="Esta semana", css_classes=["heading"], xalign=0, hexpand=True))
+    head.append(Gtk.Label(label=_("Esta semana"), css_classes=["heading"], xalign=0, hexpand=True))
     head.append(Gtk.Label(css_classes=["dim-label", "caption"], label=duration(total) + (
-        f" de {duration(wanted)}" if wanted else "")))
-    change = Gtk.Button(label="Mudar metas", css_classes=["mini"], valign=Gtk.Align.CENTER)
-    change.connect("clicked", lambda *_: change_goal())
+        _(" de {time}", time=duration(wanted)) if wanted else "")))
+    change = Gtk.Button(label=_("Mudar metas"), css_classes=["mini"], valign=Gtk.Align.CENTER)
+    change.connect("clicked", lambda *_args: change_goal())
     head.append(change)
     card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "days"],
                    width_request=390)
@@ -167,27 +193,27 @@ def week_card(store, change_goal):
 
 def hours(seconds):
     """'3 h' ou '2,5 h', para caber embaixo da barra."""
-    return f"{seconds / 3600:.3g} h".replace(".", ",")
+    return decimal(f"{seconds / 3600:.3g} h")
 
 
 def days_card(store, open_period):
     since = first_day(date.today(), WEEKS).isoformat()
     active = {d for d, n in store.log.items() if n > 0 and d >= since}
     icon = Gtk.Image(icon_name="x-office-calendar-symbolic", css_classes=["clock"])
-    title = Gtk.Label(label="Seus dias", css_classes=["heading"], xalign=0, hexpand=True)
+    title = Gtk.Label(label=_("Seus dias"), css_classes=["heading"], xalign=0, hexpand=True)
     n = len(active)
     total = Gtk.Label(css_classes=["dim-label", "caption"], label=(
-        "Seu primeiro bloco acende um quadradinho" if not n else
-        "1 dia nos últimos 6 meses" if n == 1 else f"{n} dias nos últimos 6 meses"))
+        _("Seu primeiro bloco acende um quadradinho") if not n else
+        _("1 dia nos últimos 6 meses") if n == 1 else _("{n} dias nos últimos 6 meses", n=n)))
     head = Gtk.Box(spacing=8)
     for child in (icon, title, total):
         head.append(child)
-    more = Gtk.Button(label="Ver por período", css_classes=["mini"], valign=Gtk.Align.CENTER,
-                      tooltip_text="Foco e descanso por dia, semana ou mês (Ctrl+R)")
-    more.connect("clicked", lambda *_: open_period())
+    more = Gtk.Button(label=_("Ver por período"), css_classes=["mini"], valign=Gtk.Align.CENTER,
+                      tooltip_text=_("Foco e descanso por dia, semana ou mês (Ctrl+R)"))
+    more.connect("clicked", lambda *_args: open_period())
     head.append(more)
     grid = DaysGrid(store, icon)
-    grid.update_property([Gtk.AccessibleProperty.LABEL], [f"Seus dias. {total.get_label()}"])
+    grid.update_property([Gtk.AccessibleProperty.LABEL], [_("Seus dias. {n}", n=total.get_label())])
     card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "days"])
     card.append(head)
     card.append(grid)

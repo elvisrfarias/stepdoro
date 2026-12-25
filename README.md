@@ -5,19 +5,18 @@
 A calm focus timer for Linux, designed for adults with ADHD. You set how many hours you want to
 study or work each day, and Stepdoro counts them, one block at a time.
 
-![Home screen with today's goal, the week and the calendar of days](docs/inicio.png)
+![Home screen with today's goal, the week and the calendar of days](docs/en/home.png)
 
-> **The app itself is only in Brazilian Portuguese for now.** This page gives the Portuguese
-> button names next to the English ones, so you can find your way around. Want it in your
-> language? [Open an issue](https://github.com/elvisrfarias/stepdoro/issues).
+The app is in **English and Brazilian Portuguese**. It follows your computer's language, and you
+can change it in Settings > Appearance.
 
 ## Why another pomodoro app?
 
 Many focus apps ask you to plan a lot before you start. Stepdoro has no task list: your tasks
 stay where you already keep them. It focuses on the parts that are often hard with ADHD:
 
-- **Starting.** Stuck? "Não consigo começar" (*I can't get started*) helps you pick an action
-  that takes 2 minutes or less.
+- **Starting.** Stuck? "I can't get started" helps you pick an action that takes 2 minutes or
+  less.
 - **Staying.** During a block, the screen shows only the clock. An idea popped up? Write it down
   and go back.
 - **Coming back.** After 3 or more days away, the app offers a smaller goal, just for that day.
@@ -30,9 +29,9 @@ ads.
 
 ## How it works
 
-1. In **Mudar metas** (*Change goals*), choose the hours for each weekday. 0 is a day off.
+1. In **Change goals**, choose the hours for each weekday. 0 is a day off.
 2. On the top card, write what you will focus on (optional), pick a block length and click
-   **Começar** (*Start*).
+   **Start**.
 3. Focus. Move the mouse or press a key to show the buttons: pause, 5 more minutes, notes, stop.
 4. At the end, say whether it worked, see how much is left for the day and take a break.
 
@@ -41,7 +40,7 @@ Progress is saved every minute, so little is lost if the computer shuts down.
 
 | During a block | End of a block |
 | --- | --- |
-| ![Only the clock, with the buttons visible](docs/foco.png) | ![Goal reached, with points and streak](docs/fim.png) |
+| ![Only the clock, with the buttons visible](docs/en/focus.png) | ![Goal reached, with points and streak](docs/en/done.png) |
 
 *Goals and days in the screenshots are examples.*
 
@@ -69,12 +68,14 @@ Progress is saved every minute, so little is lost if the computer shuts down.
 - A calendar of your days, and the current week at a glance.
 - Focus and rest by day, week or month, and the hours when you focus the most.
 
+![Summary by period, with a chart by week and another by hour of the day](docs/en/summary.png)
+
 **Your way:** white or black theme, ten colors, three text sizes, four clock styles, and your own
 block lengths and sounds.
 
-| Achievements | Black theme |
-| --- | --- |
-| ![List of achievements with progress](docs/conquistas.png) | ![Home screen on a black background](docs/preto-total.png) |
+| Achievements | Settings | Black theme |
+| --- | --- | --- |
+| ![List of achievements with progress](docs/en/achievements.png) | ![Settings with language, theme, color, text and clock](docs/en/settings.png) | ![Home screen on a black background](docs/en/black.png) |
 
 ## Install
 
@@ -135,7 +136,7 @@ Everything stays on your computer. Stepdoro sends nothing over the internet.
 - From source: `~/.local/share/stepdoro/dados.json`
 - Flatpak: `~/.var/app/io.github.stepdoro.Stepdoro/data/stepdoro/dados.json`
 
-In Ajustes > Seus dados (*Settings > Your data*) you can export and restore a backup. The file has
+In Settings > Your data you can export and restore a backup. The file has
 no password: anyone who opens it can read your notes.
 
 ## Contributing
@@ -157,7 +158,10 @@ To run it without installing, and to run the tests:
 | `data/` | The icon and the script that generates the sounds |
 | `docs/` | Images used on this page |
 
-Code comments and commit messages are in Portuguese.
+Code comments and commit messages are in Portuguese. To add a language, copy `stepdoro/en.py`,
+translate the values and add it to `LANGUAGES` in `stepdoro/i18n.py` and to the language options
+in `stepdoro/core.py` and `stepdoro/prefs.py`. The tests point out any text left untranslated in
+English.
 
 ## License
 

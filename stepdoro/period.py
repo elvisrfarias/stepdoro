@@ -4,7 +4,8 @@ from datetime import date
 from gi.repository import Adw, GLib, Graphene, Gsk, Gtk, Pango
 
 from . import report
-from .days import MONTHS, WEEKDAYS, duration
+from .days import blocks, duration, month, short, short_weekday, weekday
+from .i18n import _, decimal
 
 UNITS = {"day": ("Dia", "dia"), "week": ("Semana", "semana"), "month": ("Mês", "mês")}
 PRESETS = ("Esta semana", "Semana passada", "Este mês", "Mês passado", "Últimos 3 meses",
@@ -27,33 +28,32 @@ def preset(index, today):
     )[index]
 
 
-def short(day):
-    return f"{day.day} de {MONTHS[day.month - 1]}"
-
-
 def span(start, end):
     """'1 a 24 de dez', com o ano quando não é o atual."""
-    year = "" if end.year == start.year == date.today().year else f" de {end.year}"
+    year = "" if end.year == start.year == date.today().year else _(" de {year}", year=end.year)
     if start == end:
         return short(end) + year
     if (start.year, start.month) == (end.year, end.month):
-        return f"{start.day} a {short(end)}{year}"
-    first = f" de {start.year}" if start.year != end.year else ""
-    return f"{short(start)}{first} a {short(end)}{year}"
+        return _("{first} a {last} de {month}", first=start.day, last=end.day,
+                 month=month(end)) + year
+    first = _(" de {year}", year=start.year) if start.year != end.year else ""
+    return _("{a} a {b}", a=short(start) + first, b=short(end) + year)
 
 
 def name(start, end, unit):
     if unit == "day":
-        return f"{WEEKDAYS[start.weekday()]}, {span(start, end)}"
+        return f"{weekday(start.weekday())}, {span(start, end)}"
     if unit == "month" and (start, end) == report.whole(start, unit):
-        return f"{MONTHS[start.month - 1].capitalize()} de {start.year}"
+        return _("{month} de {year}", month=month(start).capitalize(), year=start.year)
     return span(start, end)
 
 
 def details(total, unit):
-    lines = [f"Descanso: {duration(total['rest'])}", f"Pomodoros completos: {total['full']}"]
+    lines = [_("Descanso: {time}", time=duration(total['rest'])), _("Pomodoros completos: {full}",
+                                                       full=total['full'])]
     if unit != "day":
-        lines.append(f"Dias com foco: {total['active']} de {total['days']}")
+        lines.append(_("Dias com foco: {active} de {days}",
+                       active=total['active'], days=total['days']))
     return lines
 
 
@@ -73,7 +73,8 @@ class Chart(Gtk.Widget):
                          accessible_role=Gtk.AccessibleRole.IMG)
         self.parts, self.unit, self.tone = parts, unit, tone
         self.update_property([Gtk.AccessibleProperty.LABEL], [
-            "Gráfico de foco e descanso. Os mesmos valores estão na lista abaixo."])
+            _("Gráfico de foco e descanso. Os mesmos valores estão na lista "
+              "abaixo.")])
         self.connect("query-tooltip", self.on_tooltip)
 
     def slot(self):
@@ -106,10 +107,10 @@ class Chart(Gtk.Widget):
 
     def tag(self, start):
         if self.unit == "month":
-            return MONTHS[start.month - 1]
+            return month(start)
         if self.unit == "day" and len(self.parts) <= 7:
-            return WEEKDAYS[start.weekday()][:3].lower()
-        return f"{start.day}/{start.month}"
+            return short_weekday(start.weekday())
+        return _("{day}/{number}", day=start.day, number=start.month, name=month(start))
 
     def do_snapshot(self, snapshot):
         width, floor = self.get_width(), self.get_height() - self.BOTTOM
@@ -127,7 +128,7 @@ class Chart(Gtk.Widget):
                 self.LEFT, round(y), width - self.LEFT, 1))
             value = i * step / 60
             layout, w, h = self.text(f"{value:.0f} min" if step < 3600 and ticks * step < 3600
-                                     else f"{value / 60:.4g} h".replace(".", ","))
+                                     else decimal(f"{value / 60:.4g} h"))
             self.put(snapshot, layout, self.LEFT - 6 - w, max(0, y - h / 2))
         slot, free = self.slot(), 0
         bar = max(2, min(40, slot * 0.68))
@@ -154,9 +155,13 @@ class Chart(Gtk.Widget):
             return False
         start, end, total = self.parts[index]
         tooltip.set_text("\n".join([name(start, end, self.unit),
-                                    f"Foco líquido: {duration(total['focus'])}",
+                                    _("Foco líquido: {time}", time=duration(total['focus'])),
                                     *details(total, self.unit)]))
         return True
+
+
+def clock(hour):
+    return _("{hour}h", hour=hour)
 
 
 class HourChart(Chart):
@@ -164,19 +169,19 @@ class HourChart(Chart):
     def __init__(self, hours, tone):
         super().__init__([(h, h, {"focus": n, "rest": 0}) for h, n in enumerate(hours)], "hour",
                          tone)
-        busy = [f"{h}h: {duration(n)}" for h, n in enumerate(hours) if n]
+        busy = [f"{clock(h)}: {duration(n)}" for h, n in enumerate(hours) if n]
         self.update_property([Gtk.AccessibleProperty.LABEL],
-                             ["Foco em cada hora do dia. " + ", ".join(busy)])
+                             [_("Foco em cada hora do dia. ") + ", ".join(busy)])
 
     def tag(self, start):
-        return f"{start}h" if start % 3 == 0 else ""
+        return clock(start) if start % 3 == 0 else ""
 
     def on_tooltip(self, _widget, x, _y, _keyboard, tooltip):
         index = int((x - self.LEFT) // self.slot())
         if not 0 <= index < len(self.parts):
             return False
-        tooltip.set_text(f"Das {index}h às {index + 1}h\n"
-                         f"Foco: {duration(self.parts[index][2]['focus'])}")
+        tooltip.set_text(_("Das {a} às {b}", a=clock(index), b=clock(index + 1)) + "\n"
+                         + _("Foco: {time}", time=duration(self.parts[index][2]["focus"])))
         return True
 
 
@@ -196,22 +201,22 @@ def text(value, *css, **props):
 
 class PeriodDialog(Adw.Dialog):
     def __init__(self, store):
-        super().__init__(title="Resumo por período", content_width=660, content_height=720)
+        super().__init__(title=_("Resumo por período"), content_width=660, content_height=720)
         self.store, self.today = store, date.today()
         self.busy = False  # evita reagir às mudanças feitas pelo próprio código
         self.start, self.end, self.unit = preset(2, self.today)
-        self.choice = Gtk.DropDown.new_from_strings(PRESETS)
+        self.choice = Gtk.DropDown.new_from_strings([_(p) for p in PRESETS])
         self.choice.set_selected(2)
         self.choice.connect("notify::selected", self.on_preset)
         self.from_button, self.from_calendar = self.date_button("start")
         self.to_button, self.to_calendar = self.date_button("end")
         filters = Adw.WrapBox(child_spacing=8, line_spacing=8)
-        for child in (self.choice, Gtk.Label(label="De"), self.from_button,
-                      Gtk.Label(label="até"), self.to_button):
+        for child in (self.choice, Gtk.Label(label=_("De")), self.from_button,
+                      Gtk.Label(label=_("até")), self.to_button):
             filters.append(child)
         self.toggles = Adw.ToggleGroup(halign=Gtk.Align.START)
         for key, (title, _name) in UNITS.items():
-            self.toggles.add(Adw.Toggle(name=key, label=title))
+            self.toggles.add(Adw.Toggle(name=key, label=_(title)))
         self.toggles.connect("notify::active-name", self.on_unit)
         self.body = Adw.Bin()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6,
@@ -227,7 +232,7 @@ class PeriodDialog(Adw.Dialog):
     def date_button(self, edge):
         calendar = Gtk.Calendar()
         popover = Gtk.Popover(child=calendar)
-        title = "Data inicial" if edge == "start" else "Data final"
+        title = _("Data inicial") if edge == "start" else _("Data final")
         control = Gtk.MenuButton(popover=popover, tooltip_text=title)
 
         def picked(_calendar):
@@ -251,13 +256,13 @@ class PeriodDialog(Adw.Dialog):
         self.busy = False
         self.refresh()
 
-    def on_preset(self, *_):
+    def on_preset(self, *_args):
         index = self.choice.get_selected()
         if not self.busy and index != CUSTOM:
             self.start, self.end, self.unit = preset(index, self.today)
             self.refresh()
 
-    def on_unit(self, *_):
+    def on_unit(self, *_args):
         if not self.busy:
             self.unit = self.toggles.get_active_name()
             self.refresh()
@@ -272,7 +277,7 @@ class PeriodDialog(Adw.Dialog):
         self.toggles.set_active_name(self.unit)
         for day, control, calendar in ((self.start, self.from_button, self.from_calendar),
                                        (self.end, self.to_button, self.to_calendar)):
-            control.set_label(day.strftime("%d/%m/%Y"))
+            control.set_label(day.strftime(_("%d/%m/%Y")))
             calendar.set_date(GLib.DateTime.new_local(day.year, day.month, day.day, 0, 0, 0))
         self.busy = False
         self.body.set_child(self.build())
@@ -285,8 +290,8 @@ class PeriodDialog(Adw.Dialog):
                  for a, b in report.buckets(self.start, self.end, self.unit)]
         chart = Chart(parts, self.unit, tone)
         tiles = Gtk.Box(spacing=12, homogeneous=True)
-        for title, key, color in (("Foco líquido", "focus", tone.get_color),
-                                  ("Descanso", "rest", lambda: rest_color(box))):
+        for title, key, color in ((_("Foco líquido"), "focus", tone.get_color),
+                                  (_("Descanso"), "rest", lambda: rest_color(box))):
             head = Gtk.Box(spacing=8)
             head.append(Swatch(color))
             head.append(text(title, "dim-label"))
@@ -302,14 +307,14 @@ class PeriodDialog(Adw.Dialog):
         box.append(facts)
         heading = Gtk.Box(spacing=8)
         heading.append(tone)
-        heading.append(text(f"Por {UNITS[self.unit][1]}", "heading"))
+        heading.append(text(_("Por {unit}", unit=_(UNITS[self.unit][1])), "heading"))
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                        css_classes=["card", "days"])
         card.append(heading)
         if total["focus"] or total["rest"]:
             card.append(chart)
         else:
-            card.append(text("Nenhum foco registrado neste período.", "dim-label"))
+            card.append(text(_("Nenhum foco registrado neste período."), "dim-label"))
         box.append(card)
         hours, days = report.by_hour(self.store, self.start, self.end)
         if any(hours):
@@ -323,31 +328,33 @@ class PeriodDialog(Adw.Dialog):
         best = hours.index(max(hours))
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                        css_classes=["card", "days"])
-        card.append(text("Seus horários", "heading"))
-        card.append(text(f"Você foca mais das {best}h às {best + 1}h." if days >= ENOUGH else
-                         f"Com {ENOUGH} dias de registro, aqui aparece o seu melhor horário.",
+        card.append(text(_("Seus horários"), "heading"))
+        card.append(text(_("Você foca mais das {a} às {b}.", a=clock(best), b=clock(best + 1))
+                         if days >= ENOUGH else
+                         _("Com {ENOUGH} dias de registro, aqui aparece o seu melhor "
+                           "horário.", ENOUGH=ENOUGH),
                          "dim-label"))
         card.append(HourChart(hours, tone))
         return card
 
     def facts(self, total):
-        blocks = f"Pomodoros completos: {total['full']}"
-        if total["partial"]:
-            blocks += (f" (+ {total['partial']} "
-                       f"{'interrompido' if total['partial'] == 1 else 'interrompidos'})")
-        facts = [blocks, f"Dias com foco: {total['active']} de {total['days']}"]
+        facts = [blocks(total["full"], total["partial"]),
+                 _("Dias com foco: {active} de {days}", active=total["active"],
+                   days=total["days"])]
         if total["active"]:
-            facts.append("Média por dia com foco: " + duration(total["focus"] / total["active"]))
+            facts.append(_("Média por dia com foco: {time}",
+                           time=duration(total["focus"] / total["active"])))
         first = report.first_record(self.store)
         before = report.previous(self.start, self.end)
         if first and before[0] >= first:
             change = total["focus"] - report.total(self.store, *before)["focus"]
-            facts.append(f"Mesmo foco de {span(*before)}" if abs(change) < 60 else
-                         f"{duration(abs(change))} {'a mais' if change > 0 else 'a menos'}"
-                         f" de foco do que em {span(*before)}")
+            facts.append(_("Mesmo foco de {span}", span=span(*before)) if abs(change) < 60 else
+                         _("{time} a mais de foco do que em {span}" if change > 0 else
+                           "{time} a menos de foco do que em {span}",
+                           time=duration(abs(change)), span=span(*before)))
         if total["unknown"]:
-            facts.append(f"{duration(total['unknown'])} de foco são de antes de o app registrar "
-                         "pomodoros e descanso")
+            facts.append(_("{time} de foco são de antes de o app registrar pomodoros e "
+                           "descanso", time=duration(total['unknown'])))
         return facts
 
     def rows(self, parts):
@@ -360,8 +367,8 @@ class PeriodDialog(Adw.Dialog):
                 continue
             row = Adw.ActionRow(use_markup=False, title=name(start, end, self.unit),
                                 subtitle=" · ".join(details(total, self.unit)))
-            mark = ("Mais foco" if i == best else "Menos foco" if i == worst else
-                    "Em andamento" if end == self.today else "")
+            mark = (_("Mais foco") if i == best else _("Menos foco") if i == worst else
+                    _("Em andamento") if end == self.today else "")
             if mark:
                 row.add_suffix(Gtk.Label(label=mark, valign=Gtk.Align.CENTER, css_classes=[
                     "prio", *(["top"] if i == best else [])]))

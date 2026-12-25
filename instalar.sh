@@ -31,7 +31,8 @@ cat > "$desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Stepdoro
-Comment=Metas diárias de foco
+Comment=Daily focus goals
+Comment[pt_BR]=Metas diárias de foco
 Exec=python3 -m stepdoro
 Path=$dir
 Icon=$icon_name

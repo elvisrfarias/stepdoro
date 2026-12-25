@@ -5,9 +5,12 @@
 Um relógio de foco tranquilo para Linux, feito para adultos com TDAH. Você diz quantas horas quer
 estudar ou trabalhar em cada dia, e o Stepdoro conta, um bloco de cada vez.
 
-![Tela inicial com a meta de hoje, a semana e o quadro de dias](docs/inicio.png)
+![Tela inicial com a meta de hoje, a semana e o quadro de dias](docs/pt/home.png)
 
 *As metas e os dias das imagens são exemplos.*
+
+O app está em **português e inglês**. Ele segue o idioma do computador, e dá para trocar em
+Ajustes > Aparência.
 
 ## Por que mais um pomodoro?
 
@@ -38,11 +41,11 @@ Só conta o tempo focado: pausas ficam de fora. Se o bloco passa da meia-noite, 
 com a sua parte. O andamento é salvo a cada minuto: se o computador desligar no meio, o tempo
 volta quando você abrir o app.
 
-![Durante o foco: só o relógio, em fundo preto, com os botões visíveis](docs/foco.png)
+![Durante o foco: só o relógio, com os botões visíveis](docs/pt/focus.png)
 
 | Fim do bloco | Conquistas |
 | --- | --- |
-| ![Meta batida, com a barra cheia, os pontos e a sequência](docs/fim.png) | ![Lista de conquistas com o progresso de cada uma](docs/conquistas.png) |
+| ![Meta batida, com a barra cheia, os pontos e a sequência](docs/pt/done.png) | ![Lista de conquistas com o progresso de cada uma](docs/pt/achievements.png) |
 
 Mexa o mouse ou aperte uma tecla para ver os botões; eles somem depois de 3 segundos:
 pausar, mais 5 minutos, notas, encerrar. Para usar em uma segunda tela, arraste a
@@ -78,6 +81,8 @@ Também tem:
   Passe o mouse em um dia para ver o foco líquido, a meta, os pomodoros e o descanso.
 - **Resumo por período:** em "Ver por período", escolha as datas e compare foco e descanso
   por dia, semana ou mês. O gráfico "Seus horários" mostra em que horas você mais foca.
+
+![Resumo por período, com um gráfico por semana e outro por hora do dia](docs/pt/summary.png)
 
 ## Instalar
 
@@ -136,7 +141,7 @@ O Flatpak isola o app do resto do sistema; por isso esses recursos ficam de fora
 
 | Ajustes | Tema Preto |
 | --- | --- |
-| ![Janela de ajustes com tema, cor, texto e relógio](docs/ajustes.png) | ![Tela inicial com fundo todo preto](docs/preto-total.png) |
+| ![Janela de ajustes com idioma, tema, cor, texto e relógio](docs/pt/settings.png) | ![Tela inicial com fundo todo preto](docs/pt/black.png) |
 
 São dois temas, Branco e Preto, e dez cores vivas. Dá para mudar também a meta de cada dia, o
 tamanho do texto, o tipo de relógio (anel, barra ou só números), os tempos de foco e pausa, os
@@ -189,7 +194,11 @@ Para abrir sem instalar e para rodar os testes:
 | `flatpak/` | A receita do pacote Flatpak |
 | `tests/` | Os testes, que o GitHub roda a cada envio |
 | `data/` | O ícone e o programa que gera os sons |
-| `docs/` | As imagens deste README |
+| `docs/` | As imagens destas páginas |
+
+Para acrescentar um idioma, copie `stepdoro/en.py`, traduza os valores e inclua-o em `LANGUAGES`,
+em `stepdoro/i18n.py`, e nas opções de idioma de `stepdoro/core.py` e `stepdoro/prefs.py`. Os
+testes acusam qualquer texto sem tradução em inglês.
 
 ## Licença
 

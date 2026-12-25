@@ -9,7 +9,7 @@ from pathlib import Path
 SANDBOX = Path("/.flatpak-info").exists()  # no Flatpak não dá para ver nem agendar outros programas
 AWAY = 3  # dias sem foco para o app oferecer uma volta mais leve
 DEFAULTS = {
-    "theme": "light", "palette": "tomate", "text": "normal", "clock": "ring",
+    "language": "auto", "theme": "light", "palette": "tomate", "text": "normal", "clock": "ring",
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
     "halfway": False, "plan_text": "", "sound": True, "focus_sound": "conquista",
     "break_sound": "voltar", "confetti": True, "days": True,
@@ -23,6 +23,7 @@ GOAL_MAX = 16 * 60
 TIMES = tuple(f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30))
 SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
+    "language": ("auto", "pt", "en"),
     "focus_sound": SOUNDS,
     "break_sound": SOUNDS,
     "theme": ("light", "black"),

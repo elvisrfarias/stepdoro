@@ -10,15 +10,22 @@
   <description>
     <p>A calm focus timer for adults with ADHD. You set how many hours you want to study or work each day, and Stepdoro counts them, one block at a time.</p>
     <p xml:lang="pt_BR">Metas diárias de foco (pomodoro), para adultos com TDAH. Você diz quantas horas quer estudar ou trabalhar em cada dia e o Stepdoro conta, um bloco de cada vez.</p>
-    <p>It does not diagnose anything and does not replace therapy or medication. The app is only in Brazilian Portuguese for now.</p>
+    <p>It does not diagnose anything and does not replace therapy or medication.</p>
     <p xml:lang="pt_BR">Não faz diagnóstico e não substitui terapia ou medicação.</p>
   </description>
   <launchable type="desktop-id">io.github.stepdoro.Stepdoro.desktop</launchable>
   <url type="homepage">https://github.com/elvisrfarias/stepdoro</url>
   <releases>
+    <release version="1.1.0" date="2026-12-25">
+      <description>
+        <p>The app is now also in English.</p>
+        <p xml:lang="pt_BR">O app agora também está em inglês.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-25"/>
   </releases>
   <languages>
+    <lang>en</lang>
     <lang>pt_BR</lang>
   </languages>
   <content_rating type="oars-1.1"/>
