@@ -1,10 +1,11 @@
 """Gera os sons do Stepdoro. Para mudar, edite as notas e rode: python3 data/sons.py"""
 import array
 import math
+import random
 import wave
 from pathlib import Path
 
-RATE = 44100
+RATE, NOISE_RATE = 44100, 22050
 OUT = Path(__file__).resolve().parent.parent / "stepdoro"
 # (início em s, frequência em Hz, duração em s, força)
 SOUNDS = {
@@ -77,6 +78,34 @@ def render_game(voices, peak=0.22):  # onda quadrada soa mais alta: pico menor
     return pack(out, peak)
 
 
+def noise(kind, seconds=20, blend=2):
+    """Som de fundo que recomeça sem emenda: o fim se mistura com o começo."""
+    rng, count, extra = random.Random(7), seconds * NOISE_RATE, blend * NOISE_RATE
+    out, slow, fast, last = [], 0.0, 0.0, 0.0
+    drops = []  # chuva: [força, frequência, idade] de cada pingo que ainda soa
+    for _ in range(count + extra):
+        white = rng.uniform(-1, 1)
+        slow += 0.02 * (white - slow)  # grave: ruído marrom
+        if kind == "brown":
+            out.append(slow)
+            continue
+        fast += 0.45 * (white - fast)  # chiado sem o grave e sem o agudo mais áspero
+        last += 0.05 * (fast - last)
+        if rng.random() < 45 / NOISE_RATE:
+            drops.append([rng.uniform(.05, .35), rng.uniform(900, 3200), 0])
+        value = (fast - last) * 0.5 + slow
+        for drop in drops:
+            t = drop[2] / NOISE_RATE
+            value += drop[0] * math.exp(-180 * t) * math.sin(math.tau * drop[1] * t)
+            drop[2] += 1
+        drops = [d for d in drops if d[2] < NOISE_RATE * .04]
+        out.append(value)
+    for i in range(extra):
+        x = i / extra * math.pi / 2  # mantém o volume igual durante a mistura
+        out[i] = out[i] * math.sin(x) + out[count + i] * math.cos(x)
+    return pack(out[:count], 0.5)
+
+
 def pack(out, peak):
     scale = peak * 32767 / max(map(abs, out))
     return array.array("h", (int(v * scale) for v in out))
@@ -86,9 +115,10 @@ if __name__ == "__main__":
     sounds = {name: render(notes) for name, notes in SOUNDS.items()}
     sounds["conquista"] = render_game(CONQUISTA)
     sounds["fase"] = render_game(FASE)
-    for name, samples in sounds.items():
+    noises = {"rain": noise("rain"), "brown": noise("brown")}
+    for name, samples in (sounds | noises).items():
         with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
             f.setnchannels(1)
             f.setsampwidth(2)
-            f.setframerate(RATE)
+            f.setframerate(NOISE_RATE if name in noises else RATE)
             f.writeframes(samples.tobytes())

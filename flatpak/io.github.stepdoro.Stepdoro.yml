@@ -1,0 +1,26 @@
+# Gera o pacote: flatpak-builder --user --install --force-clean build flatpak/io.github.stepdoro.Stepdoro.yml
+id: io.github.stepdoro.Stepdoro
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+command: stepdoro
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network  # só para a extensão do Firefox, em 127.0.0.1
+modules:
+  - name: stepdoro
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/stepdoro
+      - cp -r stepdoro /app/share/stepdoro/
+      - install -Dm755 flatpak/stepdoro.sh /app/bin/stepdoro
+      - install -Dm644 flatpak/$FLATPAK_ID.desktop -t /app/share/applications
+      - install -Dm644 flatpak/$FLATPAK_ID.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 data/$FLATPAK_ID.svg -t /app/share/icons/hicolor/scalable/apps
+    sources:
+      - type: dir
+        path: ..

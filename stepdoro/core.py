@@ -3,22 +3,29 @@ import json
 import os
 import shutil
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
+SANDBOX = Path("/.flatpak-info").exists()  # no Flatpak não dá para ver nem agendar outros programas
+AWAY = 3  # dias sem foco para o app oferecer uma volta mais leve
 DEFAULTS = {
     "theme": "light", "palette": "tomate", "text": "normal", "clock": "ring",
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
     "halfway": False, "plan_text": "", "sound": True, "focus_sound": "conquista",
     "break_sound": "voltar", "confetti": True, "days": True,
+    "ambient": "none", "ambient_volume": "medium",
     "block": False, "blocked": [], "browser": False,
     "version": 3,
     "game": True,
+    "remind": False, "remind_times": ["19:00"] * 7,  # de segunda a domingo; "" é sem lembrete
     "goals": [180] * 5 + [300] * 2,  # minutos de segunda a domingo; 0 é folga
 }
 GOAL_MAX = 16 * 60
+TIMES = tuple(f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30))
 SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
+    "ambient": ("none", "rain", "brown"),
+    "ambient_volume": ("low", "medium", "high"),
     "focus_sound": SOUNDS,
     "break_sound": SOUNDS,
     "theme": ("light", "black"),
@@ -41,7 +48,7 @@ def parse_presets(text):
 def clean_settings(raw):
     """Aplica os padrões a tudo que faltar ou for inválido."""
     result = dict(DEFAULTS, presets=list(DEFAULTS["presets"]), blocked=[],
-                  goals=list(DEFAULTS["goals"]))
+                  goals=list(DEFAULTS["goals"]), remind_times=list(DEFAULTS["remind_times"]))
     if not isinstance(raw, dict):
         return result
     if "version" not in raw:  # até a versão 1 o padrão era 10 min e quatro atalhos
@@ -63,6 +70,9 @@ def clean_settings(raw):
             ok = value is not None
         elif key == "blocked":
             ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+        elif key == "remind_times":
+            ok = (isinstance(value, list) and len(value) == 7
+                  and all(v == "" or v in TIMES for v in value))
         elif key == "goals":
             if value is None and "goal_week" in raw:  # antes era uma meta só de segunda a sexta
                 value = [raw["goal_week"]] * 5 + [raw.get("goal_sat"), raw.get("goal_sun")]
@@ -88,6 +98,31 @@ def clean_block(raw):
         return {}
 
 
+def clean_backup(text):
+    """Lê o texto de um backup. Dá ValueError se não for um backup do Stepdoro."""
+    def seconds(value):
+        return type(value) is int and value >= 0
+    raw = json.loads(text)
+    if not isinstance(raw, dict) or not {"log", "later", "settings"} <= raw.keys():
+        raise ValueError("não é um backup do Stepdoro")
+    log, later, stats = raw["log"], raw["later"], raw.get("stats", {})
+    hours = raw.get("hours", {})
+    if not (isinstance(log, dict) and all(map(seconds, log.values()))
+            and isinstance(later, list) and all(isinstance(t, str) for t in later)
+            and all(isinstance(days, dict)
+                    and all(isinstance(d, dict) and all(map(seconds, d.values()))
+                            for d in days.values()) for days in (stats, hours))
+            and all(h in map(str, range(24)) for d in hours.values() for h in d)
+            and isinstance(raw["settings"], dict)):
+        raise ValueError("backup com dados inválidos")
+    for day in (*log, *stats, *hours):
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError("backup com data inválida")
+    return {"log": log, "later": later, "stats": stats, "hours": hours,
+            "block": clean_block(raw.get("block")),
+            "settings": clean_settings(raw["settings"])}
+
+
 def default_path():
     base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
     return Path(base) / "stepdoro" / "dados.json"
@@ -98,6 +133,7 @@ class Store:
         self.path = Path(path or default_path())
         self.later, self.log = [], {}
         self.stats = {}  # por dia: blocos, descanso, pausas e meta (ver add_stats)
+        self.hours = {}  # segundos de foco em cada hora do dia: {"2026-12-25": {"14": 1500}}
         self.block = {}  # bloco em andamento: segundos de [foco, pausa] em cada dia
         self.settings = clean_settings(None)
         if self.path.exists():
@@ -106,6 +142,7 @@ class Store:
                 self.later = data["later"]
                 self.log = data["log"]
                 self.stats = data.get("stats", {})
+                self.hours = data.get("hours", {})
                 self.settings = clean_settings(data.get("settings"))
                 self.block = clean_block(data.get("block"))
                 if "tasks" in data:  # versão com tarefas: guarda uma cópia antes de mudar
@@ -119,11 +156,26 @@ class Store:
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(
-            {"later": self.later, "log": self.log, "stats": self.stats, "settings": self.settings,
-             "block": self.block},
-            ensure_ascii=False, indent=2), "utf-8")
+        tmp.write_text(self.dump(), "utf-8")
         tmp.replace(self.path)
+
+    def dump(self):
+        """Tudo o que o app guarda, em JSON: é o arquivo de dados e também o backup."""
+        hours = {day: {h: round(n) for h, n in found.items()} for day, found in self.hours.items()}
+        return json.dumps(
+            {"later": self.later, "log": self.log, "stats": self.stats, "hours": hours,
+             "settings": self.settings, "block": self.block}, ensure_ascii=False, indent=2)
+
+    def restore(self, data):
+        """Troca tudo pelo que veio de clean_backup. Devolve a cópia do que havia antes."""
+        self.save()
+        copy = self.path.with_name(f"antes-de-restaurar-{time.strftime('%Y-%m-%d-%H%M%S')}.json")
+        shutil.copy2(self.path, copy)
+        for key, value in data.items():
+            setattr(self, key, value)
+        self.save()
+        self.recover()
+        return copy
 
     def add_later(self, text):
         text = text.strip()
@@ -146,11 +198,11 @@ class Store:
         for key, value in values.items():
             day[key] = day.get(key, 0) + int(value)
 
-    def log_block(self, seconds, complete, paused=0):
+    def log_block(self, seconds, complete, paused=0, count=True):
         """Fim de um bloco. O foco é líquido: não inclui o tempo pausado.
 
         Se passou da meia-noite, cada dia fica com a sua parte, e o bloco conta no dia com
-        mais foco.
+        mais foco. count=False soma o foco sem contar um pomodoro (os 10 minutos a mais).
         """
         self.track(seconds, paused)
         block, self.block, rest = self.block, {}, int(seconds)
@@ -164,8 +216,8 @@ class Store:
             if focus > 0:
                 self.log[day] = self.log.get(day, 0) + focus
                 self.add_stats(day, focus=focus, paused=block[day][1],
-                               full=complete and day == main,
-                               partial=not complete and day == main)
+                               full=count and complete and day == main,
+                               partial=count and not complete and day == main)
                 # a meta pode mudar depois
                 self.stats[day]["goal"] = self.goal(date.fromisoformat(day))
         self.save()
@@ -174,7 +226,12 @@ class Store:
         """Põe no dia de hoje o que o bloco em andamento somou desde a última chamada."""
         focus, stopped = (sum(part[i] for part in self.block.values()) for i in (0, 1))
         today = self.block.setdefault(date.today().isoformat(), [0, 0])
-        today[0] += max(0, seconds - focus)
+        added = max(0, seconds - focus)
+        today[0] += added
+        if added:
+            hours = self.hours.setdefault(date.today().isoformat(), {})
+            hour = str(time.localtime().tm_hour)
+            hours[hour] = hours.get(hour, 0) + added
         today[1] += max(0, paused - stopped)
 
     def recover(self):
@@ -194,10 +251,36 @@ class Store:
 
     def goal(self, day):
         """Meta do dia em minutos; 0 é folga. Dias passados guardam a meta que valia."""
-        saved = self.stats.get(day.isoformat(), {}).get("goal")
+        stats = self.stats.get(day.isoformat(), {})
+        if "light" in stats:  # meta menor escolhida só para esse dia
+            return stats["light"]
+        saved = stats.get("goal")
         if saved is not None and day < date.today():
             return saved
         return self.settings["goals"][day.weekday()]
+
+    def away(self):
+        """Voltou hoje depois de alguns dias sem foco?"""
+        used = [d for d, n in self.log.items() if n > 0]
+        return bool(used) and max(used) <= (date.today() - timedelta(days=AWAY)).isoformat()
+
+    def light_goal(self):
+        """Meta menor para o dia da volta, ou None se ela já é pequena ou já foi reduzida."""
+        goal = self.goal_today()
+        small = max(15, min(60, goal // 15 * 5))
+        reduced = "light" in self.stats.get(date.today().isoformat(), {})
+        return small if small < goal and not reduced else None
+
+    def set_light(self, minutes):
+        """Muda a meta só de hoje; None volta à normal."""
+        day = date.today().isoformat()
+        if minutes is None:
+            self.stats.get(day, {}).pop("light", None)
+            if not self.stats.get(day, True):
+                del self.stats[day]
+        else:
+            self.stats.setdefault(day, {})["light"] = minutes
+        self.save()
 
     def goal_today(self):
         return self.goal(date.today())

@@ -10,6 +10,7 @@ UNITS = {"day": ("Dia", "dia"), "week": ("Semana", "semana"), "month": ("Mês", 
 PRESETS = ("Esta semana", "Semana passada", "Este mês", "Mês passado", "Últimos 3 meses",
            "Últimos 6 meses", "Este ano", "Personalizado")
 CUSTOM = len(PRESETS) - 1
+ENOUGH = 3  # dias para dizer qual é o melhor horário
 
 
 def preset(index, today):
@@ -143,7 +144,7 @@ class Chart(Gtk.Widget):
                 self.block(snapshot, x, y - rest, bar, rest, rest_color(self), True)
             layout, w, _h = self.text(self.tag(start))
             place = min(x + bar / 2 - w / 2, width - w)
-            if place >= free:  # pula os nomes que não cabem
+            if w and place >= free:  # pula os nomes que não cabem
                 self.put(snapshot, layout, place, floor + 5)
                 free = place + w + 8
 
@@ -155,6 +156,27 @@ class Chart(Gtk.Widget):
         tooltip.set_text("\n".join([name(start, end, self.unit),
                                     f"Foco líquido: {duration(total['focus'])}",
                                     *details(total, self.unit)]))
+        return True
+
+
+class HourChart(Chart):
+    """Foco somado em cada hora do dia."""
+    def __init__(self, hours, tone):
+        super().__init__([(h, h, {"focus": n, "rest": 0}) for h, n in enumerate(hours)], "hour",
+                         tone)
+        busy = [f"{h}h: {duration(n)}" for h, n in enumerate(hours) if n]
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             ["Foco em cada hora do dia. " + ", ".join(busy)])
+
+    def tag(self, start):
+        return f"{start}h" if start % 3 == 0 else ""
+
+    def on_tooltip(self, _widget, x, _y, _keyboard, tooltip):
+        index = int((x - self.LEFT) // self.slot())
+        if not 0 <= index < len(self.parts):
+            return False
+        tooltip.set_text(f"Das {index}h às {index + 1}h\n"
+                         f"Foco: {duration(self.parts[index][2]['focus'])}")
         return True
 
 
@@ -289,10 +311,24 @@ class PeriodDialog(Adw.Dialog):
         else:
             card.append(text("Nenhum foco registrado neste período.", "dim-label"))
         box.append(card)
+        hours, days = report.by_hour(self.store, self.start, self.end)
+        if any(hours):
+            box.append(self.hours_card(hours, days, tone))
         rows = self.rows(parts)
         if rows:
             box.append(rows)
         return box
+
+    def hours_card(self, hours, days, tone):
+        best = hours.index(max(hours))
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                       css_classes=["card", "days"])
+        card.append(text("Seus horários", "heading"))
+        card.append(text(f"Você foca mais das {best}h às {best + 1}h." if days >= ENOUGH else
+                         f"Com {ENOUGH} dias de registro, aqui aparece o seu melhor horário.",
+                         "dim-label"))
+        card.append(HourChart(hours, tone))
+        return card
 
     def facts(self, total):
         blocks = f"Pomodoros completos: {total['full']}"

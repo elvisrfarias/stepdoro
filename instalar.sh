@@ -12,7 +12,14 @@ icon_name=$id-vivo
 icons=$base/icons/hicolor/scalable/apps
 icon=$icons/$icon_name.svg
 auto=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop  # ligado em Ajustes
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+reminder=$id.lembrete  # ligado em Ajustes
 if [ "$1" = "--remover" ]; then
+    if [ -f "$units/$reminder.timer" ]; then
+        systemctl --user disable --now "$reminder.timer" || true
+        rm -f "$units/$reminder.timer" "$units/$reminder.service"
+        systemctl --user daemon-reload || true
+    fi
     rm -f "$desktop" "$auto" "$icon" "$icons/$id.svg" "$icons/$id-tomate.svg"
     echo "Atalho removido. Seus dados continuam em $base/stepdoro."
     exit

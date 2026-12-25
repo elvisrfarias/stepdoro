@@ -65,6 +65,18 @@ def total(store, start, end):
     return result
 
 
+def by_hour(store, start, end):
+    """(segundos de foco em cada hora do dia, quantos dias têm esse registro)."""
+    a, b = start.isoformat(), end.isoformat()
+    result, days = [0] * 24, 0
+    for day, hours in store.hours.items():
+        if a <= day <= b:
+            days += 1
+            for hour, seconds in hours.items():
+                result[int(hour)] += seconds
+    return result, days
+
+
 def extremes(parts, unit, first, today):
     """Posições da parte com mais foco e da com menos foco (ou None).
 

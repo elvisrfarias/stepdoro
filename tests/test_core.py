@@ -1,10 +1,11 @@
+import json
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from stepdoro.core import DEFAULTS, SOUNDS, Store, Timer, clean_settings, parse_presets
+from stepdoro.core import DEFAULTS, SOUNDS, Store, Timer, clean_backup, clean_settings, parse_presets
 
 
 def on(day):
@@ -84,7 +85,7 @@ class CoreTest(unittest.TestCase):
 
     def test_sounds_exist(self):
         folder = Path(__file__).parent.parent / "stepdoro"
-        for name in SOUNDS:
+        for name in (*SOUNDS, "rain", "brown"):
             self.assertTrue((folder / f"{name}.wav").exists(), name)
         self.assertEqual(clean_settings({"focus_sound": "x"})["focus_sound"], "conquista")
 
@@ -151,6 +152,75 @@ class CoreTest(unittest.TestCase):
             self.path.write_text('{"later": ["y"], "log": {}, "block": %s}' % bad)
             s = Store(self.path)
             self.assertEqual((s.later, s.recover()), (["y"], 0))
+
+    def test_backup_round_trip(self):
+        s = Store(self.path)
+        s.log_block(1500, True)
+        s.add_later("ligar")
+        s.set("goals", [60] * 7)
+        text = s.dump()
+        other = Store(self.path.with_name("outro.json"))
+        other.add_later("antes")
+        copy = other.restore(clean_backup(text))
+        self.assertEqual(Store(other.path).dump(), text)
+        self.assertEqual(Store(copy).later, ["antes"])
+
+    def test_bad_backups_are_refused(self):
+        good = json.loads(Store(self.path).dump())
+        clean_backup(json.dumps(good))
+        for change in ({"log": []}, {"log": {"ontem": 1}}, {"log": {"2026-12-24": "9"}},
+                       {"log": {"2026-12-24": -1}}, {"later": [1]}, {"stats": {"2026-12-24": 3}},
+                       {"settings": None}):
+            with self.assertRaises(ValueError, msg=change):
+                clean_backup(json.dumps({**good, **change}))
+        for text in ("", "[]", "{}", "{oops"):
+            with self.assertRaises(ValueError):
+                clean_backup(text)
+
+    def test_remind_times(self):
+        times = ["07:30", "", "19:00", "19:00", "19:00", "", ""]
+        self.assertEqual(clean_settings({"remind_times": times})["remind_times"], times)
+        for bad in (["19:00"], ["25:00"] * 7, [None] * 7, "19:00"):
+            self.assertEqual(clean_settings({"remind_times": bad}), DEFAULTS)
+
+    def test_hours(self):
+        s = Store(self.path)
+        with on("2026-12-24"), patch("stepdoro.core.time.localtime") as now:
+            now.return_value.tm_hour = 9
+            s.track(600)
+            now.return_value.tm_hour = 10
+            s.track(900.4)
+            s.log_block(900.4, True)
+        self.assertEqual(Store(self.path).hours, {"2026-12-24": {"9": 600, "10": 300}})
+        for bad in ({"2026-12-24": {"24": 1}}, {"ontem": {"9": 1}}, []):
+            with self.assertRaises(ValueError):
+                clean_backup(json.dumps({**json.loads(s.dump()), "hours": bad}))
+
+    def test_extra_minutes_are_not_a_pomodoro(self):
+        s = Store(self.path)
+        s.log_block(1500, True)
+        s.log_block(600, True, count=False)
+        day = list(s.stats.values())[0]
+        self.assertEqual((day["focus"], day["full"], day["partial"]), (2100, 1, 0))
+
+    def test_light_goal_after_some_days_away(self):
+        s = Store(self.path)
+        with on("2026-12-24"):
+            self.assertFalse(s.away())  # primeiro uso não é volta
+            s.log = {"2026-12-22": 600}
+            self.assertFalse(s.away())
+            s.log = {"2026-12-21": 600}
+            self.assertTrue(s.away())
+            self.assertEqual(s.light_goal(), 60)
+            s.set_light(60)
+            self.assertEqual((s.goal_today(), s.light_goal()), (60, None))
+            s.set_light(None)
+            self.assertEqual((s.goal_today(), s.stats), (180, {}))
+            s.set_light(60)
+            s.log_block(3600, True)
+            self.assertFalse(s.away())
+        with on("2026-12-25"):
+            self.assertEqual((s.goal(date(2026, 12, 24)), s.goal_today()), (60, 180))
 
 
 if __name__ == "__main__":

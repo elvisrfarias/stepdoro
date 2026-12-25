@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from .core import SANDBOX
+
 FILE = "io.github.stepdoro.Stepdoro.desktop"
 
 
@@ -12,7 +14,7 @@ def paths():
 
 
 def available():
-    return paths()[0].exists()  # o atalho é criado pelo instalar.sh
+    return not SANDBOX and paths()[0].exists()  # o atalho é criado pelo instalar.sh
 
 
 def enabled():

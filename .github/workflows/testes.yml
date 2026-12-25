@@ -1,0 +1,16 @@
+name: Testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 10
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover tests

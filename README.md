@@ -15,9 +15,11 @@ cognitivo-comportamental (TCC).
 ## Como funciona
 
 1. Em **Mudar metas**, escolha as horas de cada dia da semana. 0 é folga.
-2. No cartão do topo, escolha o tempo do bloco e clique em **Começar**.
+2. No cartão do topo, escreva no que vai focar (se quiser), escolha o tempo do bloco e clique
+   em **Começar**.
 3. Durante o foco, a tela mostra só o relógio.
-4. No fim, veja quanto falta para a meta, resolva o que anotou e faça uma pausa.
+4. No fim, diga se deu certo, veja quanto falta para a meta, resolva o que anotou e faça uma
+   pausa.
 
 Só conta o tempo focado: pausas ficam de fora. Se o bloco passa da meia-noite, cada dia fica
 com a sua parte. O andamento é salvo a cada minuto: se o computador desligar no meio, o tempo
@@ -40,6 +42,20 @@ Também tem:
   (você começa com um e ganha outro a cada 5 metas batidas, até 2).
 - **Conquistas:** marcos de horas, metas e sequência. Dá para desligar pontos, sequência e
   conquistas em Ajustes > Motivação.
+- **Mensagens de incentivo:** ao completar um bloco, um elogio diferente do anterior, como
+  "Mandou bem! 👏" ou "Foco de respeito! 🎯". Ao passar de 25%, 50%, 75% e 100% da meta, o app
+  comemora o marco: "Metade da meta! 💪". Durante o foco, a tela continua só com o relógio.
+- **No que vou focar?:** um alvo para o bloco, sem virar lista de tarefas. No fim, responda se
+  deu certo: "Sim" limpa o campo; "Em parte" e "Não" o deixam pronto para o próximo bloco. Não
+  fica salvo.
+- **Lembrete para começar:** em Ajustes > Sistema, escolha um horário para cada dia da semana. A
+  notificação chega mesmo com o app fechado e tem o botão "Só 5 minutos". Não avisa em dia de
+  folga, com a meta batida, nem durante o foco ou a pausa.
+- **+10 min no embalo:** no fim do bloco, continue sem pausa. Soma o foco, sem contar outro
+  pomodoro.
+- **Volta sem culpa:** depois de 3 dias ou mais sem foco, o app oferece uma meta menor, só para
+  aquele dia.
+- **Som de fundo:** chuva ou ruído marrom durante o foco, em Ajustes > Som. Vem desligado.
 - **Esta semana:** uma barra por dia, cheia quando você bate a meta.
 - **Não consigo começar:** ajuda a escolher uma ação de até 2 minutos.
 - **Plano "se… então…":** o que fazer quando vier a distração. Escreva em Ajustes > Durante o
@@ -48,7 +64,7 @@ Também tem:
 - **Seus dias:** um quadro com os dias em que você usou o app. A cor mais forte é meta batida.
   Passe o mouse em um dia para ver o foco líquido, a meta, os pomodoros e o descanso.
 - **Resumo por período:** em "Ver por período", escolha as datas e compare foco e descanso
-  por dia, semana ou mês.
+  por dia, semana ou mês. O gráfico "Seus horários" mostra em que horas você mais foca.
 
 ## Instalar
 
@@ -66,6 +82,12 @@ O atalho aponta para esta pasta: se mudar a pasta de lugar, rode `./instalar.sh`
 Sem o atalho o GNOME não mostra as notificações.
 
 Para abrir sem instalar: `python3 -m stepdoro`.
+
+### Flatpak (em teste)
+
+A receita está em `flatpak/`, e o GitHub gera o pacote `stepdoro.flatpak` na aba Actions. O
+Flatpak isola o app do resto do sistema, então nele não funcionam o bloqueio de apps, o lembrete
+com o app fechado e a abertura ao ligar o computador. O bloqueio de sites pela extensão continua.
 
 ## Atalhos
 
@@ -114,7 +136,12 @@ ser assinada em addons.mozilla.org.
 ## Seus dados
 
 Horas de foco, metas, anotações e ajustes ficam só neste computador, em
-`~/.local/share/stepdoro/dados.json`. Para fazer backup, copie esse arquivo.
+`~/.local/share/stepdoro/dados.json`.
+
+Em Ajustes > Seus dados, **Exportar backup** salva tudo em um arquivo, que você pode guardar em
+um pendrive ou na nuvem. **Restaurar backup** troca os dados atuais pelos do arquivo e guarda
+antes uma cópia deles, `antes-de-restaurar-….json`, na pasta acima. O arquivo não tem senha:
+quem o abrir consegue ler suas anotações.
 
 Até dezembro de 2026 o Stepdoro tinha tarefas. Ao abrir a versão nova, uma cópia do arquivo
 antigo fica em `dados-com-tarefas.json`, na mesma pasta.
@@ -127,7 +154,8 @@ antigo fica em `dados-com-tarefas.json`, na mesma pasta.
 | --- | --- |
 | `stepdoro/` | O aplicativo |
 | `extensao/` | A extensão do Firefox |
-| `tests/` | Os testes |
+| `flatpak/` | A receita do pacote Flatpak |
+| `tests/` | Os testes, que o GitHub roda a cada envio |
 | `docs/` | As imagens deste README |
 
 ## Licença

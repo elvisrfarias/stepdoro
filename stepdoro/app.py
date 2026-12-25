@@ -1,4 +1,5 @@
 import math
+import subprocess
 import sys
 import time
 from datetime import date, datetime
@@ -9,23 +10,28 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
+from . import reminder  # noqa: E402
 from .blocker import GRACE, Blocker  # noqa: E402
 from .bridge import Bridge  # noqa: E402
 from .confetti import Confetti  # noqa: E402
-from .core import Store, Timer  # noqa: E402
+from .core import SANDBOX, Store, Timer  # noqa: E402
 from .days import days_card, duration, week_card  # noqa: E402
 from .face import Face  # noqa: E402
 from .game import blocks_left, headline, milestone, rewards, summary  # noqa: E402
 from .period import PeriodDialog  # noqa: E402
 from .prefs import open_goals, open_prefs  # noqa: E402
-from .sound import play_sound  # noqa: E402
+from .sound import Ambient, play_sound  # noqa: E402
 from .style import Style  # noqa: E402
 from .trophies import TrophiesDialog, game_card  # noqa: E402
 
 APP_ID = "io.github.stepdoro.Stepdoro"
+REMIND_WAIT = 2 * 60 * 60  # segundos que o lembrete espera um clique com o app fechado
 SAVE_EVERY = 60  # segundos entre cópias do bloco em andamento
 FADE = 300  # troca de tela, em milissegundos
 SOUND_TIMES, SOUND_EVERY = 6, 8  # quantas vezes o aviso toca e de quantos em quantos segundos
+ANSWERS = (("Sim", "Boa! Uma coisa a menos. ✅"),
+           ("Em parte", "Você avançou, e isso conta. Dá para continuar no próximo bloco. 🌱"),
+           ("Não", "Acontece. Que tal um pedaço menor no próximo bloco? 🤏"))
 SCIENCE = (
     "O Stepdoro usa ideias da terapia cognitivo-comportamental (TCC) para TDAH em adultos:\n\n"
     "• Uma meta por dia, dividida em blocos\n"
@@ -144,6 +150,8 @@ class Window(Adw.ApplicationWindow):
         self.hide_id, self.pointer = 0, None
         self.sound_id = 0
         self.headline, self.saved_at = None, 0
+        self.ambient, self.extra = Ambient(), False
+        self.intent, self.answer = "", None  # no que focar; não fica salvo
         header = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Stepdoro"))
         header.pack_start(icon_button("emblem-system-symbolic", "Ajustes (Ctrl+,)",
                                       lambda: open_prefs(self)))
@@ -255,6 +263,7 @@ class Window(Adw.ApplicationWindow):
     def apply_settings(self):
         self.style.apply(self.store.settings)
         self.update_bridge()
+        self.update_ambient()
         self.render()
 
     def start_shortcut(self):
@@ -264,6 +273,13 @@ class Window(Adw.ApplicationWindow):
     def start_from_notification(self):
         self.start_shortcut()
         self.present()
+
+    def start_five(self):
+        """Botão "Só 5 minutos" do lembrete. Não atrapalha um bloco em andamento."""
+        if self.mode != "running" and not self.get_visible_dialog():
+            if self.mode == "break":
+                self.back_to_setup()
+            self.start(minutes=5)
 
     def pause_shortcut(self):
         if self.mode == "running":
@@ -350,12 +366,17 @@ class Window(Adw.ApplicationWindow):
         hello = ("Bom dia ☀️" if 5 <= hour < 12 else "Boa tarde 👋" if 12 <= hour < 18
                  else "Boa noite 🌙")
         # tudo cabe sem rolar na janela de tamanho padrão; ao estreitar, os cartões se empilham
+        away = self.store.away()
+        if away:
+            hello = "Que bom te ver de novo 👋"
         cards = Adw.WrapBox(child_spacing=12, line_spacing=12, justify=Adw.JustifyMode.FILL,
                             justify_last_line=True, vexpand=False)
         cards.append(week_card(self.store, lambda: open_goals(self)))
         if self.store.settings["game"]:
             cards.append(game_card(self.store, self.open_trophies))
-        box = column(left(hello, "greeting"), self.hero(), cards, spacing=12)
+        light = self.store.light_goal() if away else None
+        box = column(left(hello, "greeting"), self.hero(), *([self.light_card(light)] if light else []),
+                     cards, spacing=12)
         box.set_margin_top(0)
         box.set_margin_bottom(12)
         if self.store.later:
@@ -368,6 +389,20 @@ class Window(Adw.ApplicationWindow):
         if self.store.settings["days"]:
             box.append(days_card(self.store, self.open_period))
         return box
+
+    def light_card(self, minutes):
+        """Depois de alguns dias parado: oferece uma meta menor, só para hoje."""
+        def accept():
+            self.store.set_light(minutes)
+            self.undo_toast(f"Meta de hoje: {duration(minutes * 60)}. Um passo já conta 🌱",
+                            lambda: self.store.set_light(None))
+            GLib.idle_add(self.refresh)
+        small = Gtk.Button(label=f"Hoje, só {duration(minutes * 60)}", css_classes=["mini"],
+                           valign=Gtk.Align.CENTER)
+        small.connect("clicked", lambda *_: accept())
+        card = line(left("Voltar já é um passo. Quer uma meta menor, só hoje?", hexpand=True), small)
+        card.set_css_classes(["card", "days"])
+        return card
 
     def remember(self, key, expanded):
         (self.expanded.add if expanded else self.expanded.discard)(key)
@@ -447,6 +482,11 @@ class Window(Adw.ApplicationWindow):
 
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["hero"])
         card.append(line(text, actions, spacing=16))
+        intent = Gtk.Entry(text=self.intent, max_length=80, hexpand=True,
+                           placeholder_text="No que vou focar? (opcional)")
+        intent.connect("changed", lambda e: setattr(self, "intent", e.get_text()))
+        intent.connect("activate", lambda *_: self.start())
+        card.append(intent)
         card.append(line(times, help_button, spacing=8))
         return card
 
@@ -462,26 +502,38 @@ class Window(Adw.ApplicationWindow):
             self.render()
 
     # ---------- Foco
-    def start(self, first_step="", minutes=None):
+    def start(self, first_step="", minutes=None, extra=False):
+        self.extra = extra  # continuação de um bloco: soma o foco, mas não conta outro pomodoro
         self.first_step = first_step  # vem de "Não consigo começar"; não fica salvo
+        self.intent, self.answer = self.intent.strip(), None
         self.stop_sound()
         self.confetti.stop()  # nada se mexendo durante o foco
         self.store.block = {}
         self.store.save()
         self.saved_at = time.monotonic()
-        self.get_application().withdraw_notification("timer")  # o botão dela já não vale
+        for name in ("timer", "reminder"):  # os botões delas já não valem
+            self.get_application().withdraw_notification(name)
         self.mode, self.captured = "running", []
         self.resolved = 0
         self.halfway_sent = False
         self.blocker = self.leaving = None
         self.run_timer((minutes or self.minutes) * 60)
         self.arm_blocker()
+        self.update_ambient()
+
+    def update_ambient(self):
+        """Toca só com o relógio do foco andando."""
+        name = self.store.settings["ambient"]
+        if self.mode == "running" and not self.timer.paused and name != "none":
+            self.ambient.play(name, self.store.settings["ambient_volume"])
+        else:
+            self.ambient.stop()
 
     # ---------- Bloqueio
     def arm_blocker(self):
         """Ao começar e ao fechar os ajustes: vale também para o bloco já em andamento."""
         settings = self.store.settings
-        if (self.mode != "running" or self.blocker or not settings["block"]
+        if (SANDBOX or self.mode != "running" or self.blocker or not settings["block"]
                 or not settings["blocked"]):
             return
         self.blocker = Blocker(settings["blocked"], self.warn_blocked)
@@ -626,6 +678,7 @@ class Window(Adw.ApplicationWindow):
         self.details.connect("closed", self.details_closed)
         plan = self.store.settings["plan_text"].strip()
         texts = [label(text, *css) for text, css in (
+            (self.intent and f"Foco: {self.intent}", ["title-3"]),
             (self.first_step and f"Comece por: {self.first_step}", ["title-3"]),
             (plan and f"Se eu me distrair, então vou {plan}", ["dim-label"])) if text]
         note = Adw.EntryRow(title="Veio outra coisa à cabeça? Anote e volte",
@@ -655,6 +708,7 @@ class Window(Adw.ApplicationWindow):
 
     def toggle_pause(self):
         self.timer.toggle()
+        self.update_ambient()
         self.update_pause()
         self.update_clock()
 
@@ -663,13 +717,14 @@ class Window(Adw.ApplicationWindow):
         if self.details:
             self.details.force_close()
         complete = self.timer.remaining <= 0
-        self.last_seconds = self.timer.elapsed
+        self.last_seconds, self.complete = self.timer.elapsed, complete
         goal, before = self.store.goal_today(), self.store.minutes_today()
         state = summary(self.store)
         # se o bloco passou da meia-noite, a meta de ontem também pode ter sido batida agora
         earlier = {day: self.store.log.get(day, 0) // 60 for day in self.store.block
                    if day < date.today().isoformat()}
-        self.store.log_block(self.last_seconds, complete, self.timer.paused_seconds)
+        self.store.log_block(self.last_seconds, complete, self.timer.paused_seconds,
+                             not self.extra)
         self.goal_hit = bool(goal) and before < goal <= self.store.minutes_today()
         self.milestone = milestone(before, self.store.minutes_today(), goal)
         for day, minutes in earlier.items():
@@ -680,6 +735,7 @@ class Window(Adw.ApplicationWindow):
         self.gained = now["xp"] - state["xp"] if game else 0
         self.rewards = rewards(state, now) if game else []
         self.mode, self.blocker, self.leaving = "done", None, None
+        self.update_ambient()
         self.celebrated = False
         self.progress = [min(1, m / goal) if goal else 0
                          for m in (before, self.store.minutes_today())]
@@ -750,6 +806,8 @@ class Window(Adw.ApplicationWindow):
             for prize in self.prizes:
                 prize.set_opacity(int(self.celebrated))
             box.append(prizes)
+        if self.intent or self.answer is not None:
+            box.append(self.question())
         waiting, taken = [], set()
         for text in self.captured:  # o que foi anotado neste bloco e ainda não foi resolvido
             for i, item in enumerate(self.store.later):
@@ -765,6 +823,10 @@ class Window(Adw.ApplicationWindow):
         choices.append(with_icon(button("", self.start_break, "suggested-action"),
                                  "media-playback-pause-symbolic",
                                  f"Pausa de {self.store.settings['break']} min"))
+        if self.complete:
+            more = button("+10 min no embalo", lambda: self.start(minutes=10, extra=True))
+            more.set_tooltip_text("Continua sem pausa e sem contar outro pomodoro")
+            choices.append(more)
         if goal and self.store.minutes_today() < goal:
             choices.append(with_icon(button("", self.start), "media-playback-start-symbolic",
                                      f"Mais um bloco de {self.minutes} min"))
@@ -774,6 +836,22 @@ class Window(Adw.ApplicationWindow):
             choice.set_halign(Gtk.Align.FILL)
         box.append(choices)
         return box
+
+    def question(self):
+        """'Deu certo?' para quem disse no que ia focar. Depois mostra só a resposta."""
+        if self.answer is not None:
+            return label(ANSWERS[self.answer][1], "heading")
+
+        def reply(i):
+            self.answer = i
+            if i == 0:
+                self.intent = ""  # nos outros casos volta preenchido no próximo bloco
+            GLib.idle_add(self.refresh)
+        buttons = line(halign=Gtk.Align.CENTER)
+        for i, (name, _text) in enumerate(ANSWERS):
+            buttons.append(button(name, lambda i=i: reply(i)))
+        return column_tight(label("Deu certo?", "heading"),
+                            label(self.intent, "dim-label", margin_bottom=6), buttons)
 
     def start_break(self):
         self.stop_sound()
@@ -909,11 +987,13 @@ class Window(Adw.ApplicationWindow):
             return True
         self.stop_sound()
         self.stop_tick()
+        self.ambient.stop()
         self.get_application().withdraw_notification("timer")
         if self.bridge:
             self.bridge.stop()
         if self.mode == "running":
-            self.store.log_block(self.timer.elapsed, False, self.timer.paused_seconds)
+            self.store.log_block(self.timer.elapsed, False, self.timer.paused_seconds,
+                                 not self.extra)
         elif self.mode == "break":
             self.store.log_rest(self.timer.elapsed)
         self.store.save()
@@ -922,14 +1002,66 @@ class Window(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     def __init__(self, store=None):
-        super().__init__(application_id=APP_ID)
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.store = store
+        self.waiting = 0
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        five = Gio.SimpleAction.new("start-five", None)
+        five.connect("activate", lambda *_: self.start_five())
+        self.add_action(five)
+
+    def do_command_line(self, command):
+        if reminder.ARG in command.get_arguments():
+            self.remind()
+        else:
+            self.activate()
+        return 0
 
     def do_activate(self):
         window = self.get_active_window()
         if not window:
             window = Window(self, self.store or Store())
+            if not self.store and reminder.available():  # a pasta do projeto pode ter mudado de lugar
+                try:
+                    reminder.apply(window.store.settings)
+                except (OSError, subprocess.SubprocessError):
+                    pass  # em Ajustes, ligar de novo mostra o erro
         window.present()
+        self.stop_waiting()
+
+    def start_five(self):
+        self.activate()
+        self.get_active_window().start_five()
+
+    def remind(self):
+        """Chamado pelo timer do sistema. Com o app fechado, fica um tempo à espera do clique."""
+        window = self.get_active_window()
+        store = window.store if window else self.store or Store()
+        if (window and window.mode in ("running", "break")) or not reminder.due(store):
+            return
+        missing = store.goal_today() - store.minutes_today()
+        note = Gio.Notification.new("Vamos começar? 👋")
+        note.set_body(f"Faltam {duration(missing * 60)} para a meta de hoje. "
+                      "Só 5 minutos já contam.")
+        note.add_button("Só 5 minutos", "app.start-five")
+        self.send_notification("reminder", note)
+        if not window and not self.waiting:
+            self.hold()
+            self.waiting = GLib.timeout_add_seconds(REMIND_WAIT, self.give_up)
+
+    def give_up(self):
+        self.withdraw_notification("reminder")  # sem o app, o botão não funcionaria
+        self.waiting = 0
+        self.release()
+        return GLib.SOURCE_REMOVE
+
+    def stop_waiting(self):
+        if self.waiting:
+            GLib.source_remove(self.waiting)
+            self.waiting = 0
+            self.release()
 
 
 def main():

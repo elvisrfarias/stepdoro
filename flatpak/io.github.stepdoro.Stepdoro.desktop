@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Stepdoro
+Comment=Metas diárias de foco
+Exec=stepdoro
+Icon=io.github.stepdoro.Stepdoro
+Categories=Utility;
+StartupNotify=true

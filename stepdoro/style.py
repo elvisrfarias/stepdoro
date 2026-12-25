@@ -32,6 +32,9 @@ window.stepdoro { font-size: %(size)d%%; transition: background-image 300ms ease
     border-radius: 22px; padding: 16px 20px; box-shadow: 0 8px 24px alpha(%(a)s, .28); }
 .hero .step { font-size: 150%%; font-weight: 800; }
 .hero button { font-weight: 700; }
+.hero entry { background: alpha(black, .16); color: %(fg)s; border-radius: 12px; padding: 0 12px;
+    outline-color: alpha(%(fg)s, .6); caret-color: %(fg)s; }
+.hero entry placeholder { color: %(fg)s; opacity: .85; }
 .hero progressbar > trough { background: alpha(black, .22); }
 .hero progressbar > trough > progress { background: %(fg)s; }
 .hero progressbar > trough, .hero progressbar > trough > progress { min-height: 8px;
@@ -95,6 +98,7 @@ window.stepdoro, .stepdoro.focusing, .stepdoro.resting { background: #000; }
 .badge { background: %(neon)s; color: %(dark)s; }
 .resting .clock { color: #00e6c3; }
 .controls { background: #0c0c0c; border: 1px solid #262626; }
+.hero entry { background: alpha(white, .1); }
 """
 SWATCHES = """
 .swatch { min-width: 28px; min-height: 28px; padding: 0; border-radius: 99px; }
