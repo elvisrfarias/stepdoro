@@ -15,6 +15,40 @@
   </description>
   <launchable type="desktop-id">io.github.stepdoro.Stepdoro.desktop</launchable>
   <url type="homepage">https://github.com/elvisrfarias/stepdoro</url>
+  <url type="bugtracker">https://github.com/elvisrfarias/stepdoro/issues</url>
+  <url type="vcs-browser">https://github.com/elvisrfarias/stepdoro</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Today's goal, the week and your days</caption>
+      <caption xml:lang="pt_BR">A meta de hoje, a semana e os seus dias</caption>
+      <image type="source" width="780" height="780">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/en/home.png</image>
+      <image type="source" width="780" height="780" xml:lang="pt_BR">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/pt/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Only the clock during focus</caption>
+      <caption xml:lang="pt_BR">Só o relógio durante o foco</caption>
+      <image type="source" width="780" height="780">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/en/focus.png</image>
+      <image type="source" width="780" height="780" xml:lang="pt_BR">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/pt/focus.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The end of a block</caption>
+      <caption xml:lang="pt_BR">O fim de um bloco</caption>
+      <image type="source" width="780" height="780">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/en/done.png</image>
+      <image type="source" width="780" height="780" xml:lang="pt_BR">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/pt/done.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Focus and rest by period</caption>
+      <caption xml:lang="pt_BR">Foco e descanso por período</caption>
+      <image type="source" width="780" height="780">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/en/summary.png</image>
+      <image type="source" width="780" height="780" xml:lang="pt_BR">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/pt/summary.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Black theme</caption>
+      <caption xml:lang="pt_BR">Tema Preto</caption>
+      <image type="source" width="780" height="780">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/en/black.png</image>
+      <image type="source" width="780" height="780" xml:lang="pt_BR">https://raw.githubusercontent.com/elvisrfarias/stepdoro/v1.1.0/docs/pt/black.png</image>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="1.1.0" date="2026-12-25">
       <description>
