@@ -2,7 +2,7 @@
 from gi.repository import Adw, Gtk
 
 from .days import duration
-from .game import ACHIEVEMENTS, GOAL_XP, START_XP, level_floor, summary
+from .game import ACHIEVEMENTS, GOAL_XP, START_MINUTES, START_XP, level_floor, summary
 
 
 def streak_text(state):
@@ -49,8 +49,8 @@ class TrophiesDialog(Adw.Dialog):
         state = summary(store)
         page = Adw.PreferencesPage()
         rules = Adw.PreferencesGroup(description=(
-            f"1 ponto por minuto de foco, {START_XP} por começar o dia e {GOAL_XP} por bater a "
-            "meta. Folga não quebra a sequência, e um escudo cobre um dia sem meta."))
+            f"1 ponto por minuto de foco, {START_XP} por começar o dia (a partir de "
+            f"{START_MINUTES} minutos) e {GOAL_XP} por bater a meta. Folga não quebra a sequência, e um escudo cobre um dia sem meta."))
         page.add(rules)
         group = Adw.PreferencesGroup()
         for name, how, key, need in ACHIEVEMENTS:

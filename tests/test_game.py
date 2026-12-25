@@ -28,6 +28,9 @@ class GameTest(unittest.TestCase):
         self.assertEqual((s["xp"], s["level"], s["streak"]), (130, 2, 1))
         self.assertEqual([game.level_floor(n) for n in (1, 2, 3, 4)], [0, 100, 300, 600])
 
+    def test_starting_needs_two_minutes(self):
+        self.assertEqual([self.state([m])["xp"] for m in (1, 2)], [1, 22])
+
     def test_today_does_not_break_streak(self):
         self.assertEqual(self.state([60, 60, 10])["streak"], 2)
 
@@ -59,6 +62,8 @@ class GameTest(unittest.TestCase):
     def test_blocks_left(self):
         self.assertEqual(game.headline("Marco", True), "Marco")
         self.assertIn(game.headline(None, True), game.PRAISE)
+        for last in game.PRAISE * 5:
+            self.assertNotEqual(game.headline(None, True, last), last)
         self.assertEqual(game.headline(None, False), "Bloco encerrado 👍")
         self.assertEqual(game.blocks_left(100, 25), "Faltam 4 blocos de 25 min")
         self.assertEqual(game.blocks_left(10, 25), "Falta 1 bloco de 25 min")

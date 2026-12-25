@@ -19,7 +19,9 @@ cognitivo-comportamental (TCC).
 3. Durante o foco, a tela mostra só o relógio.
 4. No fim, veja quanto falta para a meta, resolva o que anotou e faça uma pausa.
 
-Só conta o tempo focado: pausas ficam de fora.
+Só conta o tempo focado: pausas ficam de fora. Se o bloco passa da meia-noite, cada dia fica
+com a sua parte. O andamento é salvo a cada minuto: se o computador desligar no meio, o tempo
+volta quando você abrir o app.
 
 ![Durante o foco: só o relógio, em fundo preto, com os botões visíveis](docs/foco.png)
 
@@ -33,7 +35,7 @@ janela até ela e aperte `F11`.
 
 Também tem:
 
-- **Pontos e níveis:** 1 ponto por minuto de foco, 20 por começar o dia e 50 por bater a meta.
+- **Pontos e níveis:** 1 ponto por minuto de foco, 20 por começar o dia (a partir de 2 minutos) e 50 por bater a meta.
 - **Sequência:** metas batidas seguidas. Folga não quebra, e um escudo cobre um dia sem meta
   (você começa com um e ganha outro a cada 5 metas batidas, até 2).
 - **Conquistas:** marcos de horas, metas e sequência. Dá para desligar pontos, sequência e

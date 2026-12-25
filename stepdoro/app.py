@@ -1,7 +1,7 @@
 import math
 import sys
 import time
-from datetime import datetime
+from datetime import date, datetime
 
 import gi
 
@@ -23,6 +23,7 @@ from .style import Style  # noqa: E402
 from .trophies import TrophiesDialog, game_card  # noqa: E402
 
 APP_ID = "io.github.stepdoro.Stepdoro"
+SAVE_EVERY = 60  # segundos entre cópias do bloco em andamento
 FADE = 300  # troca de tela, em milissegundos
 SOUND_TIMES, SOUND_EVERY = 6, 8  # quantas vezes o aviso toca e de quantos em quantos segundos
 SCIENCE = (
@@ -142,6 +143,7 @@ class Window(Adw.ApplicationWindow):
         self.controls = self.details = self.leave_button = None
         self.hide_id, self.pointer = 0, None
         self.sound_id = 0
+        self.headline, self.saved_at = None, 0
         header = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Stepdoro"))
         header.pack_start(icon_button("emblem-system-symbolic", "Ajustes (Ctrl+,)",
                                       lambda: open_prefs(self)))
@@ -180,8 +182,18 @@ class Window(Adw.ApplicationWindow):
         more = Gio.SimpleAction.new("more-time", GLib.VariantType.new("s"))
         more.connect("activate", lambda _a, app_id: self.more_time(app_id.get_string()))
         app.add_action(more)
+        begin = Gio.SimpleAction.new("start-block", None)
+        begin.connect("activate", lambda *_: self.start_from_notification())
+        app.add_action(begin)
         self.update_bridge()
+        self.recover_block()
         self.render()
+
+    def recover_block(self):
+        minutes = self.store.recover() // 60
+        if minutes:
+            self.toasts.add_toast(Adw.Toast(
+                title=f"Recuperei {minutes} min do bloco que foi interrompido 💾", timeout=8))
 
     def render(self):
         """Uma tela só, que muda com o momento: planejar, focar, encerrar ou pausar."""
@@ -248,6 +260,10 @@ class Window(Adw.ApplicationWindow):
     def start_shortcut(self):
         if self.mode == "setup" and self.begin and not self.get_visible_dialog():
             self.begin()
+
+    def start_from_notification(self):
+        self.start_shortcut()
+        self.present()
 
     def pause_shortcut(self):
         if self.mode == "running":
@@ -450,7 +466,10 @@ class Window(Adw.ApplicationWindow):
         self.first_step = first_step  # vem de "Não consigo começar"; não fica salvo
         self.stop_sound()
         self.confetti.stop()  # nada se mexendo durante o foco
+        self.store.block = {}
         self.store.save()
+        self.saved_at = time.monotonic()
+        self.get_application().withdraw_notification("timer")  # o botão dela já não vale
         self.mode, self.captured = "running", []
         self.resolved = 0
         self.halfway_sent = False
@@ -535,6 +554,8 @@ class Window(Adw.ApplicationWindow):
 
     def tick(self):
         self.ticks += 1
+        if self.mode == "running":
+            self.keep_block()
         if self.locked() and self.timer.remaining > 0:
             if self.ticks % 4 == 0:  # a cada segundo
                 self.blocker.poll()
@@ -558,6 +579,16 @@ class Window(Adw.ApplicationWindow):
             self.notify_user("Metade do tempo 👀", "Ainda está no foco? Se não, é só voltar.")
         self.update_clock()
         return GLib.SOURCE_CONTINUE
+
+    def keep_block(self):
+        """Guarda o andamento, para não perder o bloco se o computador desligar."""
+        self.store.track(self.timer.elapsed, self.timer.paused_seconds)
+        if time.monotonic() - self.saved_at >= SAVE_EVERY:
+            self.saved_at = time.monotonic()
+            try:
+                self.store.save()
+            except OSError:
+                pass  # disco cheio, por exemplo: o relógio não pode parar por isso
 
     def update_clock(self):
         left_s = math.ceil(self.timer.remaining)
@@ -635,10 +666,16 @@ class Window(Adw.ApplicationWindow):
         self.last_seconds = self.timer.elapsed
         goal, before = self.store.goal_today(), self.store.minutes_today()
         state = summary(self.store)
+        # se o bloco passou da meia-noite, a meta de ontem também pode ter sido batida agora
+        earlier = {day: self.store.log.get(day, 0) // 60 for day in self.store.block
+                   if day < date.today().isoformat()}
         self.store.log_block(self.last_seconds, complete, self.timer.paused_seconds)
         self.goal_hit = bool(goal) and before < goal <= self.store.minutes_today()
         self.milestone = milestone(before, self.store.minutes_today(), goal)
-        self.headline = headline(self.milestone, complete)  # sorteia uma vez só por bloco
+        for day, minutes in earlier.items():
+            if minutes < self.store.goal(date.fromisoformat(day)) <= self.store.log.get(day, 0) // 60:
+                self.goal_hit, self.milestone = True, "Meta de ontem batida! 🎉"
+        self.headline = headline(self.milestone, complete, self.headline)  # uma vez só por bloco
         now, game = summary(self.store), self.store.settings["game"]
         self.gained = now["xp"] - state["xp"] if game else 0
         self.rewards = rewards(state, now) if game else []
@@ -683,9 +720,10 @@ class Window(Adw.ApplicationWindow):
         badge = Gtk.Image(icon_name="object-select-symbolic", pixel_size=44,
                           css_classes=["badge"], halign=Gtk.Align.CENTER)
         stats = line(spacing=12, halign=Gtk.Align.CENTER)
+        noted = len(self.captured) + self.resolved
         for value, name in ((minutes or "<1", "min de foco"),
                             *([(f"+{self.gained}", "pontos")] if self.gained else []),
-                            (len(self.captured) + self.resolved, "anotadas")):
+                            *([(noted, "anotada" if noted == 1 else "anotadas")] if noted else [])):
             stat = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card", "stat"])
             number = label(str(value), "value")
             if name == "pontos":  # reserva a largura final para nada andar enquanto conta
@@ -752,7 +790,8 @@ class Window(Adw.ApplicationWindow):
         goal = self.store.goal_today()
         missing = goal - self.store.minutes_today()
         self.notify_user("Fim da pausa ⏰", self.goal_left(goal) + " Vamos a mais um bloco?"
-                         if missing > 0 else "Vamos a mais um bloco?", sound="break_sound")
+                         if missing > 0 else "Vamos a mais um bloco?", sound="break_sound",
+                         action=(f"Começar {self.minutes} min", "app.start-block"))
 
     def back_to_setup(self):
         self.stop_sound()
@@ -812,9 +851,11 @@ class Window(Adw.ApplicationWindow):
         GLib.idle_add(self.render)
 
     # ---------- Geral
-    def notify_user(self, title, body, sound=None):
+    def notify_user(self, title, body, sound=None, action=None):
         note = Gio.Notification.new(title)
         note.set_body(body)
+        if action:
+            note.add_button(*action)
         self.get_application().send_notification("timer", note)
         if sound and self.store.settings["sound"]:
             self.repeat_sound(self.store.settings[sound])
@@ -868,6 +909,7 @@ class Window(Adw.ApplicationWindow):
             return True
         self.stop_sound()
         self.stop_tick()
+        self.get_application().withdraw_notification("timer")
         if self.bridge:
             self.bridge.stop()
         if self.mode == "running":

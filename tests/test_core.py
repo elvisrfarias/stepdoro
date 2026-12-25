@@ -7,6 +7,15 @@ from unittest.mock import patch
 from stepdoro.core import DEFAULTS, SOUNDS, Store, Timer, clean_settings, parse_presets
 
 
+def on(day):
+    """Faz de conta que hoje é este dia."""
+    class Fake(date):
+        @classmethod
+        def today(cls):
+            return date.fromisoformat(day)
+    return patch("stepdoro.core.date", Fake)
+
+
 class CoreTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -102,6 +111,46 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(list(again.stats.values()), [
             {"focus": 1800, "paused": 30, "full": 1, "partial": 1, "rest": 290,
              "goal": again.goal_today()}])
+
+    def test_block_across_midnight(self):
+        s = Store(self.path)
+        with on("2026-12-24"):
+            s.track(1199.7)
+        with on("2026-12-25"):
+            s.track(1300, 60)
+            s.log_block(1800, True, 60)
+        self.assertEqual(s.log, {"2026-12-24": 1199, "2026-12-25": 601})
+        first, second = s.stats["2026-12-24"], s.stats["2026-12-25"]
+        self.assertEqual((first["full"], second["full"]), (1, 0))
+        self.assertEqual((first["paused"], second["paused"]), (0, 60))
+        self.assertEqual((first["goal"], second["goal"]), (180, 180))
+
+    def test_ended_just_after_midnight(self):
+        s = Store(self.path)
+        with on("2026-12-24"):
+            s.track(1500)
+        with on("2026-12-25"):
+            s.log_block(1500, True)
+        self.assertEqual(s.log, {"2026-12-24": 1500})
+        self.assertEqual(list(s.stats), ["2026-12-24"])
+
+    def test_interrupted_block_is_recovered_once(self):
+        s = Store(self.path)
+        with on("2026-12-24"):
+            s.track(600, 20)
+            s.save()
+        with on("2026-12-26"):  # só abriu de novo dois dias depois
+            again = Store(self.path)
+            self.assertEqual(again.recover(), 600)
+            self.assertEqual(Store(self.path).recover(), 0)
+        self.assertEqual(again.log, {"2026-12-24": 600})
+        self.assertEqual(again.stats["2026-12-24"]["partial"], 1)
+
+    def test_bad_block_does_not_lose_the_rest(self):
+        for bad in ('"x"', '{"ontem": [1, 2]}', '{"2026-12-24": [1]}', "null"):
+            self.path.write_text('{"later": ["y"], "log": {}, "block": %s}' % bad)
+            s = Store(self.path)
+            self.assertEqual((s.later, s.recover()), (["y"], 0))
 
 
 if __name__ == "__main__":

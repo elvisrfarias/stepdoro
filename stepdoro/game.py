@@ -6,6 +6,7 @@ import random
 from datetime import date, timedelta
 
 START_XP, GOAL_XP = 20, 50  # por começar o dia e por bater a meta; cada minuto de foco vale 1
+START_MINUTES = 2  # foco mínimo para ganhar os pontos de começar o dia
 SHIELD_EVERY, MAX_SHIELDS = 5, 2
 MILESTONES = ((100, "Meta do dia batida! 🎉"), (75, "Reta final: 75% da meta! 🚀"),
               (50, "Metade da meta! 💪"), (25, "Um quarto da meta! 🌱"))
@@ -57,7 +58,8 @@ def summary(store, today=None):
                 streak = 0
         day += timedelta(days=1)
     minutes = sum(n // 60 for n in log.values())
-    xp = minutes + START_XP * len(log) + GOAL_XP * goals
+    started = sum(n >= START_MINUTES * 60 for n in log.values())
+    xp = minutes + START_XP * started + GOAL_XP * goals
     level = 1
     while xp >= level_floor(level + 1):
         level += 1
@@ -77,9 +79,12 @@ def milestone(before, after, goal):
                  if before * 100 < goal * percent <= after * 100), None)
 
 
-def headline(reached, complete):
-    """Título do fim do bloco: o marco, um elogio sorteado ou só o aviso, se parou antes."""
-    return reached or (random.choice(PRAISE) if complete else "Bloco encerrado 👍")
+def headline(reached, complete, last=None):
+    """Título do fim do bloco: o marco, um elogio sorteado ou só o aviso, se parou antes.
+
+    last é o título anterior, para o elogio não se repetir em seguida.
+    """
+    return reached or (random.choice([p for p in PRAISE if p != last]) if complete else "Bloco encerrado 👍")
 
 
 def rewards(before, after):

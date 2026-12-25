@@ -79,6 +79,15 @@ def clean_settings(raw):
     return result
 
 
+def clean_block(raw):
+    """Bloco salvo pela metade; vazio se houver algo inválido."""
+    try:
+        return {date.fromisoformat(day).isoformat(): [max(0, float(focus)), max(0, float(paused))]
+                for day, (focus, paused) in sorted(raw.items())}
+    except (AttributeError, TypeError, ValueError):
+        return {}
+
+
 def default_path():
     base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
     return Path(base) / "stepdoro" / "dados.json"
@@ -89,6 +98,7 @@ class Store:
         self.path = Path(path or default_path())
         self.later, self.log = [], {}
         self.stats = {}  # por dia: blocos, descanso, pausas e meta (ver add_stats)
+        self.block = {}  # bloco em andamento: segundos de [foco, pausa] em cada dia
         self.settings = clean_settings(None)
         if self.path.exists():
             try:
@@ -97,6 +107,7 @@ class Store:
                 self.log = data["log"]
                 self.stats = data.get("stats", {})
                 self.settings = clean_settings(data.get("settings"))
+                self.block = clean_block(data.get("block"))
                 if "tasks" in data:  # versão com tarefas: guarda uma cópia antes de mudar
                     copy = self.path.with_name("dados-com-tarefas.json")
                     if not copy.exists():
@@ -109,7 +120,8 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(
-            {"later": self.later, "log": self.log, "stats": self.stats, "settings": self.settings},
+            {"later": self.later, "log": self.log, "stats": self.stats, "settings": self.settings,
+             "block": self.block},
             ensure_ascii=False, indent=2), "utf-8")
         tmp.replace(self.path)
 
@@ -128,20 +140,49 @@ class Store:
         self.later.pop(index)
         self.save()
 
-    def add_stats(self, **values):
-        """Soma no dia de hoje: full e partial em blocos; focus, paused e rest em segundos."""
-        day = self.stats.setdefault(date.today().isoformat(), {})
+    def add_stats(self, day=None, **values):
+        """Soma no dia (hoje, se não vier outro): full e partial em blocos; focus, paused e rest em segundos."""
+        day = self.stats.setdefault(day or date.today().isoformat(), {})
         for key, value in values.items():
             day[key] = day.get(key, 0) + int(value)
 
     def log_block(self, seconds, complete, paused=0):
-        """Fim de um bloco. O foco é líquido: não inclui o tempo pausado."""
-        seconds, day = int(seconds), date.today().isoformat()
-        if seconds > 0:
-            self.log[day] = self.log.get(day, 0) + seconds
-            self.add_stats(focus=seconds, paused=paused, full=complete, partial=not complete)
-            self.stats[day]["goal"] = self.goal(date.today())  # a meta pode mudar depois
+        """Fim de um bloco. O foco é líquido: não inclui o tempo pausado.
+
+        Se passou da meia-noite, cada dia fica com a sua parte, e o bloco conta no dia com
+        mais foco.
+        """
+        self.track(seconds, paused)
+        block, self.block, rest = self.block, {}, int(seconds)
+        parts = {}
+        for i, (day, (focus, _paused)) in enumerate(block.items(), 1):
+            # o último dia fica com o resto, para o arredondamento não perder segundos
+            parts[day] = rest if i == len(block) else min(rest, int(focus + 0.001))
+            rest -= parts[day]
+        main = max(parts, key=parts.get)
+        for day, focus in parts.items():
+            if focus > 0:
+                self.log[day] = self.log.get(day, 0) + focus
+                self.add_stats(day, focus=focus, paused=block[day][1],
+                               full=complete and day == main,
+                               partial=not complete and day == main)
+                # a meta pode mudar depois
+                self.stats[day]["goal"] = self.goal(date.fromisoformat(day))
         self.save()
+
+    def track(self, seconds, paused=0):
+        """Põe no dia de hoje o que o bloco em andamento somou desde a última chamada."""
+        focus, stopped = (sum(part[i] for part in self.block.values()) for i in (0, 1))
+        today = self.block.setdefault(date.today().isoformat(), [0, 0])
+        today[0] += max(0, seconds - focus)
+        today[1] += max(0, paused - stopped)
+
+    def recover(self):
+        """Registra o bloco que ficou aberto se o app parou sem aviso. Devolve os segundos."""
+        seconds, paused = (sum(part[i] for part in self.block.values()) for i in (0, 1))
+        if self.block:
+            self.log_block(seconds, False, paused)
+        return int(seconds)
 
     def log_rest(self, seconds):
         if int(seconds) > 0:
