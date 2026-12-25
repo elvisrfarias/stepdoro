@@ -1,164 +1,166 @@
 # Stepdoro
 
-Metas diárias de foco (pomodoro), para adultos com TDAH. Você diz quantas horas quer estudar
-ou trabalhar em cada dia e o Stepdoro conta, um bloco de cada vez. O que fazer fica onde você
-já organiza: uma plataforma de estudos, um caderno, outro app. Usa ideias da terapia
-cognitivo-comportamental (TCC).
+**English** · [Português](README.pt-BR.md)
 
-![Tela inicial com a meta de hoje, a semana e o quadro de dias](docs/inicio.png)
+A calm focus timer for Linux, designed for adults with ADHD. You set how many hours you want to
+study or work each day, and Stepdoro counts them, one block at a time.
 
-*As metas e os dias das imagens são exemplos.*
+![Home screen with today's goal, the week and the calendar of days](docs/inicio.png)
 
-> O Stepdoro não foi testado em estudos clínicos, não faz diagnóstico e não substitui
-> terapia ou medicação.
+> **The app itself is only in Brazilian Portuguese for now.** This page gives the Portuguese
+> button names next to the English ones, so you can find your way around. Want it in your
+> language? [Open an issue](https://github.com/elvisrfarias/stepdoro/issues).
 
-## Como funciona
+## Why another pomodoro app?
 
-1. Em **Mudar metas**, escolha as horas de cada dia da semana. 0 é folga.
-2. No cartão do topo, escreva no que vai focar (se quiser), escolha o tempo do bloco e clique
-   em **Começar**.
-3. Durante o foco, a tela mostra só o relógio.
-4. No fim, diga se deu certo, veja quanto falta para a meta, resolva o que anotou e faça uma
-   pausa.
+Many focus apps ask you to plan a lot before you start. Stepdoro has no task list: your tasks
+stay where you already keep them. It focuses on the parts that are often hard with ADHD:
 
-Só conta o tempo focado: pausas ficam de fora. Se o bloco passa da meia-noite, cada dia fica
-com a sua parte. O andamento é salvo a cada minuto: se o computador desligar no meio, o tempo
-volta quando você abrir o app.
+- **Starting.** Stuck? "Não consigo começar" (*I can't get started*) helps you pick an action
+  that takes 2 minutes or less.
+- **Staying.** During a block, the screen shows only the clock. An idea popped up? Write it down
+  and go back.
+- **Coming back.** After 3 or more days away, the app offers a smaller goal, just for that day.
 
-![Durante o foco: só o relógio, em fundo preto, com os botões visíveis](docs/foco.png)
+It uses ideas from cognitive behavioral therapy (CBT). It works offline, with no account and no
+ads.
 
-| Fim do bloco | Conquistas |
+> Stepdoro has not been tested in clinical studies. It does not diagnose anything and does not
+> replace therapy or medication.
+
+## How it works
+
+1. In **Mudar metas** (*Change goals*), choose the hours for each weekday. 0 is a day off.
+2. On the top card, write what you will focus on (optional), pick a block length and click
+   **Começar** (*Start*).
+3. Focus. Move the mouse or press a key to show the buttons: pause, 5 more minutes, notes, stop.
+4. At the end, say whether it worked, see how much is left for the day and take a break.
+
+Only focused time counts; pauses do not. If a block runs past midnight, each day gets its share.
+Progress is saved every minute, so little is lost if the computer shuts down.
+
+| During a block | End of a block |
 | --- | --- |
-| ![Meta batida, com a barra cheia, os pontos e a sequência](docs/fim.png) | ![Lista de conquistas com o progresso de cada uma](docs/conquistas.png) |
+| ![Only the clock, with the buttons visible](docs/foco.png) | ![Goal reached, with points and streak](docs/fim.png) |
 
-Mexa o mouse ou aperte uma tecla para ver os botões; eles somem depois de 3 segundos:
-pausar, mais 5 minutos, notas, encerrar. Para usar em uma segunda tela, arraste a
-janela até ela e aperte `F11`.
+*Goals and days in the screenshots are examples.*
 
-Também tem:
+## Features
 
-- **Pontos e níveis:** 1 ponto por minuto de foco, 20 por começar o dia (a partir de 2 minutos) e 50 por bater a meta.
-- **Sequência:** metas batidas seguidas. Folga não quebra, e um escudo cobre um dia sem meta
-  (você começa com um e ganha outro a cada 5 metas batidas, até 2).
-- **Conquistas:** marcos de horas, metas e sequência. Dá para desligar pontos, sequência e
-  conquistas em Ajustes > Motivação.
-- **Mensagens de incentivo:** ao completar um bloco, um elogio diferente do anterior, como
-  "Mandou bem! 👏" ou "Foco de respeito! 🎯". Ao passar de 25%, 50%, 75% e 100% da meta, o app
-  comemora o marco: "Metade da meta! 💪". Durante o foco, a tela continua só com o relógio.
-- **No que vou focar?:** um alvo para o bloco, sem virar lista de tarefas. No fim, responda se
-  deu certo: "Sim" limpa o campo; "Em parte" e "Não" o deixam pronto para o próximo bloco. Não
-  fica salvo.
-- **Lembrete para começar:** em Ajustes > Sistema, escolha um horário para cada dia da semana. A
-  notificação chega mesmo com o app fechado e tem o botão "Só 5 minutos". Não avisa em dia de
-  folga, com a meta batida, nem durante o foco ou a pausa.
-- **+10 min no embalo:** no fim do bloco, continue sem pausa. Soma o foco, sem contar outro
-  pomodoro.
-- **Volta sem culpa:** depois de 3 dias ou mais sem foco, o app oferece uma meta menor, só para
-  aquele dia.
-- **Esta semana:** uma barra por dia, cheia quando você bate a meta.
-- **Não consigo começar:** ajuda a escolher uma ação de até 2 minutos.
-- **Plano "se… então…":** o que fazer quando vier a distração. Escreva em Ajustes > Durante o
-  foco; ele aparece nas notas.
-- **Anotar para depois:** guarda a ideia que apareceu no meio do foco.
-- **Seus dias:** um quadro com os dias em que você usou o app. A cor mais forte é meta batida.
-  Passe o mouse em um dia para ver o foco líquido, a meta, os pomodoros e o descanso.
-- **Resumo por período:** em "Ver por período", escolha as datas e compare foco e descanso
-  por dia, semana ou mês. O gráfico "Seus horários" mostra em que horas você mais foca.
+**Motivation** (points, streaks and achievements can be turned off)
 
-## Instalar
+- **Points and levels:** 1 point per minute of focus, 20 for starting the day (from 2 minutes)
+  and 50 for reaching the goal.
+- **Streaks that forgive:** days off do not break a streak, and a shield covers a missed day. You
+  start with one and earn another every 5 goals reached, up to 2.
+- **Achievements** for hours, goals and streaks, and a different cheer at the end of each block.
+- **10 more minutes** when you are in the flow, without counting another pomodoro.
 
-Precisa de Linux com Python 3, PyGObject, GTK 4 e libadwaita 1.8 ou mais nova. Foi testado
-só no Ubuntu 26.04, com GNOME. No Ubuntu:
+**Support**
 
-    sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+- **Reminder to start:** one time for each weekday, even with the app closed, with a "just 5
+  minutes" button.
+- **"If… then…" plan:** decide in advance what to do when a distraction comes.
+- **App blocking:** asks the apps you choose to close during focus. It warns you 5 seconds before
+  and never forces them to close.
 
-Na pasta do projeto:
+**Looking back**
 
-    ./instalar.sh              # coloca no menu de aplicativos, sem sudo
-    ./instalar.sh --remover    # tira do menu; seus dados ficam
+- A calendar of your days, and the current week at a glance.
+- Focus and rest by day, week or month, and the hours when you focus the most.
 
-O atalho aponta para esta pasta: se mudar a pasta de lugar, rode `./instalar.sh` de novo.
-Sem o atalho o GNOME não mostra as notificações.
+**Your way:** white or black theme, ten colors, three text sizes, four clock styles, and your own
+block lengths and sounds.
 
-Para abrir sem instalar: `python3 -m stepdoro`.
+| Achievements | Black theme |
+| --- | --- |
+| ![List of achievements with progress](docs/conquistas.png) | ![Home screen on a black background](docs/preto-total.png) |
 
-### Flatpak (em teste)
+## Install
 
-Funciona em qualquer distro com [Flatpak](https://flatpak.org/setup/), em computadores Intel ou
-AMD de 64 bits; por enquanto só foi testado no Ubuntu 26.04. Baixe o `stepdoro.flatpak` da
-[versão mais recente](https://github.com/elvisrfarias/stepdoro/releases/latest) e, na pasta do
-arquivo:
+### Flatpak: most distributions
+
+For 64-bit Intel or AMD computers with [Flatpak](https://flatpak.org/setup/). Download
+`stepdoro.flatpak` from the
+[latest release](https://github.com/elvisrfarias/stepdoro/releases/latest) and run, in the folder
+where you saved it:
 
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     flatpak install --user ./stepdoro.flatpak
 
-Na primeira vez ele também baixa a base do GNOME, que é grande. Para atualizar, baixe e instale
-a versão nova.
+The first install also downloads the GNOME runtime, which is large. To update, download and
+install the new version.
 
-A receita está em `flatpak/`. O Flatpak isola o app do resto do sistema, então nele não funcionam o bloqueio de apps, o lembrete
-com o app fechado e a abertura ao ligar o computador.
+So far the package has only been tested on Ubuntu 26.04. If you try another distribution, please
+[tell us how it went](https://github.com/elvisrfarias/stepdoro/issues).
 
-## Atalhos
+### From source: all features
 
-| Tecla | Ação |
+Needs Python 3, PyGObject, GTK 4 and libadwaita 1.8 or newer. On Ubuntu 26.04:
+
+    sudo apt install git python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+    git clone https://github.com/elvisrfarias/stepdoro.git
+    cd stepdoro
+    ./instalar.sh              # adds it to your app menu, no sudo
+    ./instalar.sh --remover    # removes it from the menu; your data stays
+
+The menu entry points to this folder. If you move it, run `./instalar.sh` again.
+
+### Which one?
+
+| | Flatpak | From source |
+| --- | --- | --- |
+| Timer, goals, history, backup | Yes | Yes |
+| App blocking | No | Yes |
+| Reminder with the app closed | No | Yes, with systemd |
+| Open when you log in | No | Yes |
+
+Flatpak isolates the app from the rest of the system, which is why these features are missing.
+
+## Shortcuts
+
+| Key | Action |
 | --- | --- |
-| `Ctrl+Enter` | Começar o bloco |
-| `Ctrl+P` | Pausar ou continuar |
-| `Ctrl+R` | Resumo por período |
-| `F11` | Tela cheia (`Esc` sai) |
-| `Ctrl+,` | Ajustes |
-| `Ctrl+W` | Fechar |
+| `Ctrl+Enter` | Start the block |
+| `Ctrl+P` | Pause or resume |
+| `Ctrl+R` | Summary by period |
+| `F11` | Full screen (`Esc` leaves) |
+| `Ctrl+,` | Settings |
+| `Ctrl+W` | Close |
 
-## Ajustes
+## Your data
 
-| Ajustes | Tema Preto |
-| --- | --- |
-| ![Janela de ajustes com tema, cor, texto e relógio](docs/ajustes.png) | ![Tela inicial com fundo todo preto](docs/preto-total.png) |
+Everything stays on your computer. Stepdoro sends nothing over the internet.
 
-São dois temas, Branco e Preto, e dez cores vivas. Dá para mudar também a meta de cada dia, tamanho do texto, tipo de relógio (anel, barra ou só números),
-tempos de foco e pausa, sons do fim do foco e da pausa, confete e lembretes. Em
-Ajustes > Sistema, o Stepdoro pode abrir sozinho quando você liga o computador.
+- From source: `~/.local/share/stepdoro/dados.json`
+- Flatpak: `~/.var/app/io.github.stepdoro.Stepdoro/data/stepdoro/dados.json`
 
-## Bloqueio de apps
+In Ajustes > Seus dados (*Settings > Your data*) you can export and restore a backup. The file has
+no password: anyone who opens it can read your notes.
 
-Em Ajustes > Bloqueio. Vale só durante o foco:
+## Contributing
 
-- O app bloqueado ainda abre. O Stepdoro avisa e, 5 segundos depois, pede para ele fechar.
-  Salve seu trabalho antes.
-- Cada app pode ganhar mais 1 minuto, uma vez por bloco.
-- O Stepdoro nunca força o fechamento, então um app pode ignorar o pedido.
-- Com o bloqueio ligado, encerrar o foco leva 30 segundos, para o impulso passar. Dá para
-  desistir de sair nesse tempo.
-- Ligar no meio de um bloco vale assim que você fecha os ajustes.
+Bug reports and ideas are welcome in
+[Issues](https://github.com/elvisrfarias/stepdoro/issues), in English or Portuguese. For bugs,
+include your distribution and how you installed the app.
 
-Reconhece apps abertos pelo menu, dock, Snap, Flatpak ou terminal.
+To run it without installing, and to run the tests:
 
-## Seus dados
-
-Horas de foco, metas, anotações e ajustes ficam só neste computador, em
-`~/.local/share/stepdoro/dados.json`.
-
-Em Ajustes > Seus dados, **Exportar backup** salva tudo em um arquivo, que você pode guardar em
-um pendrive ou na nuvem. **Restaurar backup** troca os dados atuais pelos do arquivo e guarda
-antes uma cópia deles, `antes-de-restaurar-….json`, na pasta acima. O arquivo não tem senha:
-quem o abrir consegue ler suas anotações.
-
-Até dezembro de 2026 o Stepdoro tinha tarefas. Ao abrir a versão nova, uma cópia do arquivo
-antigo fica em `dados-com-tarefas.json`, na mesma pasta.
-
-## Desenvolvimento
-
+    python3 -m stepdoro
     python3 -m unittest discover tests
 
-| Pasta | O que tem |
+| Folder | Contents |
 | --- | --- |
-| `stepdoro/` | O aplicativo |
-| `flatpak/` | A receita do pacote Flatpak |
-| `tests/` | Os testes, que o GitHub roda a cada envio |
-| `docs/` | As imagens deste README |
+| `stepdoro/` | The app |
+| `flatpak/` | The Flatpak recipe |
+| `tests/` | Tests, which GitHub runs on every push |
+| `data/` | The icon and the script that generates the sounds |
+| `docs/` | Images used on this page |
 
-## Licença
+Code comments and commit messages are in Portuguese.
 
-Copyright (C) 2026 Elvis Farias. Distribuído sob a [GPL-3.0](LICENSE): você pode usar,
-estudar, modificar e distribuir, desde que as versões distribuídas continuem sob a mesma
-licença e com o código disponível. Sem nenhuma garantia.
+## License
+
+Copyright (C) 2026 Elvis Farias. Distributed under the [GPL-3.0](LICENSE): you may use, study,
+change and share it, as long as the versions you distribute keep the same license and make the
+source code available. There is no warranty.

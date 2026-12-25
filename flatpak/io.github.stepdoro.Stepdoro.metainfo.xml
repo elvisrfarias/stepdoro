@@ -2,18 +2,24 @@
 <component type="desktop-application">
   <id>io.github.stepdoro.Stepdoro</id>
   <name>Stepdoro</name>
-  <summary>Metas diárias de foco</summary>
+  <summary>Daily focus goals</summary>
+  <summary xml:lang="pt_BR">Metas diárias de foco</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <developer id="io.github.stepdoro"><name>Elvis Farias</name></developer>
   <description>
-    <p>Metas diárias de foco (pomodoro), para adultos com TDAH. Você diz quantas horas quer estudar ou trabalhar em cada dia e o Stepdoro conta, um bloco de cada vez.</p>
-    <p>Não faz diagnóstico e não substitui terapia ou medicação.</p>
+    <p>A calm focus timer for adults with ADHD. You set how many hours you want to study or work each day, and Stepdoro counts them, one block at a time.</p>
+    <p xml:lang="pt_BR">Metas diárias de foco (pomodoro), para adultos com TDAH. Você diz quantas horas quer estudar ou trabalhar em cada dia e o Stepdoro conta, um bloco de cada vez.</p>
+    <p>It does not diagnose anything and does not replace therapy or medication. The app is only in Brazilian Portuguese for now.</p>
+    <p xml:lang="pt_BR">Não faz diagnóstico e não substitui terapia ou medicação.</p>
   </description>
   <launchable type="desktop-id">io.github.stepdoro.Stepdoro.desktop</launchable>
   <url type="homepage">https://github.com/elvisrfarias/stepdoro</url>
   <releases>
     <release version="1.0.0" date="2026-12-25"/>
   </releases>
+  <languages>
+    <lang>pt_BR</lang>
+  </languages>
   <content_rating type="oars-1.1"/>
 </component>

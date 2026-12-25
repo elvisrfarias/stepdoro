@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Stepdoro
-Comment=Metas diárias de foco
+Comment=Daily focus goals
+Comment[pt_BR]=Metas diárias de foco
 Exec=stepdoro
 Icon=io.github.stepdoro.Stepdoro
 Categories=Utility;
