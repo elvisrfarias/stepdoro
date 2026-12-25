@@ -74,11 +74,11 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 
 ## Ajustes
 
-| Ajustes | Tema "Preto total" |
+| Ajustes | Tema Preto |
 | --- | --- |
 | ![Janela de ajustes com tema, cor, texto e relógio](docs/ajustes.png) | ![Tela inicial com fundo todo preto](docs/preto-total.png) |
 
-Dá para mudar a meta de cada dia, tema, cor, tamanho do texto, tipo de relógio (anel, barra ou só números),
+São dois temas, Branco e Preto, e dez cores vivas. Dá para mudar também a meta de cada dia, tamanho do texto, tipo de relógio (anel, barra ou só números),
 tempos de foco e pausa, sons do fim do foco e da pausa, confete e lembretes. Em
 Ajustes > Sistema, o Stepdoro pode abrir sozinho quando você liga o computador.
 

@@ -12,7 +12,7 @@ SOUND_NAMES = ("Conquista (jogo antigo)", "Nova fase (jogo antigo)", "Brilho", "
 NAMES = {
     "focus_sound": ("Fim do foco", SOUND_NAMES),
     "break_sound": ("Fim da pausa", SOUND_NAMES),
-    "theme": ("Tema", ("Igual ao sistema", "Claro", "Escuro", "Preto total")),
+    "theme": ("Tema", ("Branco", "Preto")),
     "text": ("Tamanho do texto", ("Normal", "Grande", "Maior")),
     "clock": ("Relógio", ("Anel com números", "Anel sem números", "Barra", "Só números")),
 }
@@ -130,10 +130,10 @@ def open_prefs(window):
 
     colors = Adw.ActionRow(title="Cor")
     first = None
-    for key, (name, _a, _b) in PALETTES.items():
+    for key, (name, *_colors) in PALETTES.items():
         dot = Gtk.ToggleButton(css_classes=["swatch", key], tooltip_text=name, group=first,
                                active=store.settings["palette"] == key,
-                               valign=Gtk.Align.CENTER, margin_start=5, margin_end=5)
+                               valign=Gtk.Align.CENTER, margin_start=3, margin_end=3)
         first = first or dot
         dot.connect("toggled", lambda d, k=key: d.get_active() and change("palette", k))
         colors.add_suffix(dot)

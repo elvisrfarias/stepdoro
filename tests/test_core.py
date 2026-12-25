@@ -32,6 +32,8 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(clean_settings({"palette": "violeta", "version": 2})["palette"], "tomate")
         self.assertEqual(clean_settings({"palette": "violeta", "version": 3})["palette"], "violeta")
         self.assertEqual(clean_settings({"palette": "oceano"})["palette"], "oceano")
+        for old, new in (("dark", "black"), ("black", "black"), ("system", "light")):
+            self.assertEqual(clean_settings({"theme": old, "version": 3})["theme"], new)
         bad = {"palette": "x", "break": 0, "minutes": "9", "presets": [0], "sound": 1}
         self.assertEqual(clean_settings(bad), DEFAULTS)
         self.assertEqual(parse_presets("25, 5 10"), [5, 10, 25])

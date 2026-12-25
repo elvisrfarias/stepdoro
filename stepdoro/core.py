@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 DEFAULTS = {
-    "theme": "system", "palette": "tomate", "text": "normal", "clock": "ring",
+    "theme": "light", "palette": "tomate", "text": "normal", "clock": "ring",
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
     "halfway": False, "plan_text": "", "sound": True, "focus_sound": "conquista",
     "break_sound": "voltar", "confetti": True, "days": True,
@@ -21,8 +21,9 @@ SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
     "focus_sound": SOUNDS,
     "break_sound": SOUNDS,
-    "theme": ("system", "light", "dark", "black"),
-    "palette": ("tomate", "violeta", "oceano", "floresta", "poente", "grafite"),
+    "theme": ("light", "black"),
+    "palette": ("tomate", "poente", "amarelo", "limao", "floresta", "ciano", "oceano", "violeta",
+                "rosa", "grafite"),
     "text": ("normal", "large", "larger"),
     "clock": ("ring", "ring_only", "bar", "digits"),
 }
@@ -51,6 +52,8 @@ def clean_settings(raw):
         # violeta era o padrão; as outras cores foram escolhidas pela pessoa e ficam
         raw = {k: v for k, v in raw.items()
                if k != "version" and (k, v) != ("palette", "violeta")}
+    if raw.get("theme") == "dark":  # os temas agora são só branco e preto
+        raw = dict(raw, theme="black")
     for key, default in DEFAULTS.items():
         value = raw.get(key)
         if key in CHOICES:
