@@ -100,6 +100,26 @@ def left(text, *css, **props):
     return Gtk.Label(label=text, css_classes=list(css), wrap=True, xalign=0, **props)
 
 
+PICK = Gtk.PickFlags.DEFAULT  # ignora o que está desativado
+CLICKABLE = (Gtk.Button, Gtk.MenuButton, Gtk.Switch, Gtk.CheckButton, Gtk.DropDown)
+
+
+def clickable(widget):
+    """O que está sob o mouse, ou algo em volta dele, responde ao clique?"""
+    while widget:
+        if isinstance(widget, CLICKABLE):
+            return True
+        if isinstance(widget, Adw.SpinRow):
+            return False  # aqui só os botões de mais e menos
+        if isinstance(widget, Adw.ActionRow) and widget.get_activatable():
+            return True
+        parent = widget.get_parent()
+        if isinstance(parent, Gtk.Expander) and widget is not parent.get_child():
+            return True  # só o título abre e fecha; o conteúdo não
+        widget = parent
+    return False
+
+
 class Window(Adw.ApplicationWindow):
     def __init__(self, app, store):
         super().__init__(application=app, title="Stepdoro", default_width=780,
@@ -253,6 +273,7 @@ class Window(Adw.ApplicationWindow):
             self.pointer = (x, y)
             self.stop_sound()
             self.show_controls()
+            self.set_cursor_from_name("pointer" if clickable(self.pick(x, y, PICK)) else None)
 
     def show_controls(self):
         if not self.controls:

@@ -8,18 +8,18 @@ base=${XDG_DATA_HOME:-$HOME/.local/share}
 id=io.github.stepdoro.Stepdoro
 desktop=$base/applications/$id.desktop
 # Ao mudar o desenho, mude este nome: o GNOME guarda o ícone antigo em memória.
-icon_name=$id-tomate
+icon_name=$id-vivo
 icons=$base/icons/hicolor/scalable/apps
 icon=$icons/$icon_name.svg
 auto=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop  # ligado em Ajustes
 if [ "$1" = "--remover" ]; then
-    rm -f "$desktop" "$auto" "$icon" "$icons/$id.svg"
+    rm -f "$desktop" "$auto" "$icon" "$icons/$id.svg" "$icons/$id-tomate.svg"
     echo "Atalho removido. Seus dados continuam em $base/stepdoro."
     exit
 fi
 mkdir -p "$(dirname "$desktop")" "$(dirname "$icon")"
 cp "$dir/data/$id.svg" "$icon"
-rm -f "$icons/$id.svg"  # nome usado até a versão roxa
+rm -f "$icons/$id.svg" "$icons/$id-tomate.svg"  # nomes de versões anteriores
 cat > "$desktop" <<EOF
 [Desktop Entry]
 Type=Application

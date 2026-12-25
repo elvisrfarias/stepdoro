@@ -23,6 +23,10 @@ Só conta o tempo focado: pausas ficam de fora.
 
 ![Durante o foco: só o relógio, em fundo preto, com os botões visíveis](docs/foco.png)
 
+| Fim do bloco | Conquistas |
+| --- | --- |
+| ![Meta batida, com a barra cheia, os pontos e a sequência](docs/fim.png) | ![Lista de conquistas com o progresso de cada uma](docs/conquistas.png) |
+
 Mexa o mouse ou aperte uma tecla para ver os botões; eles somem depois de 3 segundos:
 pausar, mais 5 minutos, notas, encerrar. Para usar em uma segunda tela, arraste a
 janela até ela e aperte `F11`.
