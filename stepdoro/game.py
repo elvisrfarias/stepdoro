@@ -2,12 +2,16 @@
 
 Tudo é calculado do histórico de foco: nada a mais fica salvo.
 """
+import random
 from datetime import date, timedelta
 
 START_XP, GOAL_XP = 20, 50  # por começar o dia e por bater a meta; cada minuto de foco vale 1
 SHIELD_EVERY, MAX_SHIELDS = 5, 2
-MILESTONES = ((100, "Meta do dia batida!"), (75, "Reta final: 75% da meta!"),
-              (50, "Metade da meta!"), (25, "Um quarto da meta!"))
+MILESTONES = ((100, "Meta do dia batida! 🎉"), (75, "Reta final: 75% da meta! 🚀"),
+              (50, "Metade da meta! 💪"), (25, "Um quarto da meta! 🌱"))
+# título do fim de um bloco completo que não cruzou nenhum marco
+PRAISE = ("Bloco concluído! ✅", "Mandou bem! 👏", "Mais um para a conta! 🙌",
+          "Foco de respeito! 🎯", "Você conseguiu! ✨", "Um passo de cada vez! 👣")
 # nome, o que fazer, medida em summary(), quanto precisa
 ACHIEVEMENTS = (
     ("Primeiro passo", "Faça 25 minutos de foco", "minutes", 25),
@@ -71,6 +75,11 @@ def milestone(before, after, goal):
         return None
     return next((text for percent, text in MILESTONES
                  if before * 100 < goal * percent <= after * 100), None)
+
+
+def headline(reached, complete):
+    """Título do fim do bloco: o marco, um elogio sorteado ou só o aviso, se parou antes."""
+    return reached or (random.choice(PRAISE) if complete else "Bloco encerrado 👍")
 
 
 def rewards(before, after):

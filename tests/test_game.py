@@ -44,8 +44,8 @@ class GameTest(unittest.TestCase):
         self.assertEqual(self.state([60] * 15)["shields"], 2)  # no máximo dois
 
     def test_milestone(self):
-        self.assertEqual(game.milestone(20, 50, 100), "Metade da meta!")
-        self.assertEqual(game.milestone(80, 100, 100), "Meta do dia batida!")
+        self.assertEqual(game.milestone(20, 50, 100), "Metade da meta! 💪")
+        self.assertEqual(game.milestone(80, 100, 100), "Meta do dia batida! 🎉")
         for args in ((50, 60, 100), (100, 130, 100), (0, 30, 0)):
             self.assertIsNone(game.milestone(*args))
 
@@ -57,6 +57,9 @@ class GameTest(unittest.TestCase):
         self.assertEqual(game.rewards(same, same), [])
 
     def test_blocks_left(self):
+        self.assertEqual(game.headline("Marco", True), "Marco")
+        self.assertIn(game.headline(None, True), game.PRAISE)
+        self.assertEqual(game.headline(None, False), "Bloco encerrado 👍")
         self.assertEqual(game.blocks_left(100, 25), "Faltam 4 blocos de 25 min")
         self.assertEqual(game.blocks_left(10, 25), "Falta 1 bloco de 25 min")
 

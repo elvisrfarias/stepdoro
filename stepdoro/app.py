@@ -15,7 +15,7 @@ from .confetti import Confetti  # noqa: E402
 from .core import Store, Timer  # noqa: E402
 from .days import days_card, duration, week_card  # noqa: E402
 from .face import Face  # noqa: E402
-from .game import blocks_left, milestone, rewards, summary  # noqa: E402
+from .game import blocks_left, headline, milestone, rewards, summary  # noqa: E402
 from .period import PeriodDialog  # noqa: E402
 from .prefs import open_goals, open_prefs  # noqa: E402
 from .sound import play_sound  # noqa: E402
@@ -331,7 +331,8 @@ class Window(Adw.ApplicationWindow):
     # ---------- Início
     def page_home(self):
         hour = datetime.now().hour
-        hello = "Bom dia" if 5 <= hour < 12 else "Boa tarde" if 12 <= hour < 18 else "Boa noite"
+        hello = ("Bom dia ☀️" if 5 <= hour < 12 else "Boa tarde 👋" if 12 <= hour < 18
+                 else "Boa noite 🌙")
         # tudo cabe sem rolar na janela de tamanho padrão; ao estreitar, os cartões se empilham
         cards = Adw.WrapBox(child_spacing=12, line_spacing=12, justify=Adw.JustifyMode.FILL,
                             justify_last_line=True, vexpand=False)
@@ -359,7 +360,7 @@ class Window(Adw.ApplicationWindow):
         missing = goal - self.store.minutes_today()
         if missing > 0:
             return f"Faltam {duration(missing * 60)} para a meta de hoje."
-        return "Você já bateu a meta de hoje. O resto é bônus."
+        return "Você já bateu a meta de hoje. O resto é bônus. 🎁"
 
     def goal_text(self):
         """Meta do dia: quanto já foi, quanto falta e uma barra. Devolve também a linha do que falta."""
@@ -367,7 +368,7 @@ class Window(Adw.ApplicationWindow):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True)
         text.append(left("META DE HOJE", "eyebrow"))
         if not goal:
-            text.append(left("Dia de folga", "step"))
+            text.append(left("Dia de folga 🌴", "step"))
             rest = left(f"{duration(minutes * 60)} de foco hoje" if minutes else
                         "Se quiser focar mesmo assim, o tempo conta.")
             text.append(rest)
@@ -491,7 +492,7 @@ class Window(Adw.ApplicationWindow):
 
     def more_time(self, app_id):
         if self.blocker and self.blocker.more_time(app_id):
-            self.toasts.add_toast(Adw.Toast(title="Certo, mais 1 minuto para salvar."))
+            self.toasts.add_toast(Adw.Toast(title="Certo, mais 1 minuto para salvar. ⏳"))
 
     def leave(self):
         """Com bloqueio, sair leva 30 segundos: tempo de o impulso passar."""
@@ -553,8 +554,8 @@ class Window(Adw.ApplicationWindow):
         if (self.mode == "running" and self.store.settings["halfway"]
                 and not self.halfway_sent and self.timer.elapsed >= self.timer.total / 2):
             self.halfway_sent = True
-            self.toasts.add_toast(Adw.Toast(title="Metade do tempo. Ainda está no foco?"))
-            self.notify_user("Metade do tempo", "Ainda está no foco? Se não, é só voltar.")
+            self.toasts.add_toast(Adw.Toast(title="Metade do tempo. Ainda está no foco? 👀"))
+            self.notify_user("Metade do tempo 👀", "Ainda está no foco? Se não, é só voltar.")
         self.update_clock()
         return GLib.SOURCE_CONTINUE
 
@@ -615,7 +616,7 @@ class Window(Adw.ApplicationWindow):
         entry.set_text("")
         if text:
             self.captured.append(text)
-            self.toasts.add_toast(Adw.Toast(title="Guardado. Pode voltar.", timeout=2))
+            self.toasts.add_toast(Adw.Toast(title="Guardado. Pode voltar. 📝", timeout=2))
 
     def extend(self):
         self.timer.total += 300
@@ -637,6 +638,7 @@ class Window(Adw.ApplicationWindow):
         self.store.log_block(self.last_seconds, complete, self.timer.paused_seconds)
         self.goal_hit = bool(goal) and before < goal <= self.store.minutes_today()
         self.milestone = milestone(before, self.store.minutes_today(), goal)
+        self.headline = headline(self.milestone, complete)  # sorteia uma vez só por bloco
         now, game = summary(self.store), self.store.settings["game"]
         self.gained = now["xp"] - state["xp"] if game else 0
         self.rewards = rewards(state, now) if game else []
@@ -654,9 +656,9 @@ class Window(Adw.ApplicationWindow):
             self.render()
         GLib.timeout_add(FADE, self.celebrate, complete, self.mode, self.timer)
         if complete:
-            self.notify_user(self.milestone or "Bloco concluído",
-                             "Hora da pausa." if auto else
-                             "Hora de respirar. Quer fazer uma pausa?", sound="focus_sound")
+            self.notify_user(self.headline,
+                             "Hora da pausa. ☕" if auto else
+                             "Hora de respirar. Quer fazer uma pausa? ☕", sound="focus_sound")
 
     def celebrate(self, complete, mode, timer):
         """Depois da troca de tela, em sequência: barra e pontos, confete e prêmios."""
@@ -694,9 +696,8 @@ class Window(Adw.ApplicationWindow):
             stat.append(label(name, "dim-label", "caption"))
             stats.append(stat)
         goal = self.store.goal_today()
-        box = column(badge, label(self.milestone or "Bloco encerrado",
-                                  "title-1"),
-                     label(self.goal_left(goal) if goal else "Você começou, e isso conta."), stats)
+        box = column(badge, label(self.headline, "title-1"),
+                     label(self.goal_left(goal) if goal else "Você começou, e isso conta. 💚"), stats)
         self.done_bar = Gtk.ProgressBar(fraction=self.progress[self.celebrated], css_classes=["xp"],
                                         width_request=320, halign=Gtk.Align.CENTER,
                                         visible=bool(goal))
@@ -742,7 +743,7 @@ class Window(Adw.ApplicationWindow):
         self.run_timer(self.store.settings["break"] * 60)
 
     def page_break(self):
-        tip = Gtk.Label(label="Pausa: levante, beba água, alongue.", margin_start=10)
+        tip = Gtk.Label(label="Pausa: levante, beba água, alongue. 💧", margin_start=10)
         return self.stage(tip, round_button("media-playback-stop-symbolic", "Encerrar a pausa",
                                             self.back_to_setup))
 
@@ -750,7 +751,7 @@ class Window(Adw.ApplicationWindow):
         self.back_to_setup()
         goal = self.store.goal_today()
         missing = goal - self.store.minutes_today()
-        self.notify_user("Fim da pausa", self.goal_left(goal) + " Vamos a mais um bloco?"
+        self.notify_user("Fim da pausa ⏰", self.goal_left(goal) + " Vamos a mais um bloco?"
                          if missing > 0 else "Vamos a mais um bloco?", sound="break_sound")
 
     def back_to_setup(self):
