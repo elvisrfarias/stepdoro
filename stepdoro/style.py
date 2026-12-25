@@ -20,10 +20,10 @@ window.stepdoro { font-size: %(size)d%%; }
     alpha(%(a)s, .30), alpha(%(b)s, .10) 60%%, transparent); }
 .stepdoro.resting { background-image: linear-gradient(160deg,
     alpha(#14907c, .32), alpha(#2f7fb5, .10) 60%%, transparent); }
-.greeting { font-size: 200%%; font-weight: 800; letter-spacing: -0.5px; }
+.greeting { font-size: 160%%; font-weight: 800; letter-spacing: -0.5px; }
 .eyebrow { font-size: 85%%; font-weight: 700; opacity: .8; }
 .hero { background-image: linear-gradient(135deg, %(a)s, %(b)s); color: white;
-    border-radius: 24px; padding: 22px; box-shadow: 0 8px 24px alpha(%(a)s, .28); }
+    border-radius: 22px; padding: 16px 20px; box-shadow: 0 8px 24px alpha(%(a)s, .28); }
 .hero .step { font-size: 150%%; font-weight: 800; }
 .hero button { font-weight: 700; }
 .hero progressbar > trough { background: alpha(black, .25); }
@@ -34,16 +34,16 @@ window.stepdoro { font-size: %(size)d%%; }
 .hero .go:hover { background: alpha(white, .88); }
 .hero .soft:not(.on) { background: alpha(black, .22); color: white; }
 .hero .soft:not(.on):hover, .hero .soft:not(.on):checked { background: alpha(black, .34); }
-.hero .circular { min-width: 40px; min-height: 40px; padding: 0; }
+.hero .circular { min-width: 34px; min-height: 34px; padding: 0; }
+.hero .small { padding: 5px 14px; }
 .task { border-radius: 18px; padding: 8px 10px; }
 .task .name { font-weight: 600; }
 .xp > trough, .xp > trough > progress { min-height: 8px; border-radius: 8px; }
 .xp > trough > progress { background: var(--accent-color); }
 .reward { border-radius: 18px; padding: 14px 22px; }
 .week > trough, .week > trough > progress { min-width: 14px; border-radius: 7px; }
-.week > trough { min-height: 60px; }
+.week > trough { min-height: 40px; }
 .week > trough > progress { background: var(--accent-color); min-height: 0; }
-.quick { border-radius: 16px; padding: 6px 14px; min-height: 38px; }
 .prio { border-radius: 99px; padding: 0 11px; min-height: 26px; font-size: 85%%;
     font-weight: 700; background: alpha(currentColor, .09); }
 .prio.top { background: var(--accent-bg-color); color: white; }
@@ -54,7 +54,8 @@ window.stepdoro { font-size: %(size)d%%; }
 .controls .control { min-height: 48px; min-width: 48px; padding: 0; -gtk-icon-size: 22px;
     font-size: 115%%; font-weight: 700; }
 .controls .control.text-button { padding: 0 6px; }
-.days { border-radius: 18px; padding: 16px 18px; }
+.days { border-radius: 18px; padding: 12px 16px; }
+.mini { border-radius: 12px; padding: 2px 12px; min-height: 28px; font-size: 90%%; }
 .total { border-radius: 18px; padding: 14px 18px; }
 .total .value { font-size: 160%%; font-weight: 800; }
 .badge { background-image: linear-gradient(135deg, %(a)s, %(b)s); color: white;

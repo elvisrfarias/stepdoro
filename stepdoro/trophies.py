@@ -7,7 +7,7 @@ from .game import ACHIEVEMENTS, GOAL_XP, START_XP, level_floor, summary
 
 def streak_text(state):
     n = state["streak"]
-    return ("Bata a meta para começar uma sequência" if not n else
+    return ("Bata a meta e comece uma sequência" if not n else
             "🔥 1 meta batida" if n == 1 else f"🔥 {n} metas seguidas")
 
 
@@ -17,21 +17,24 @@ def game_card(store, open_trophies):
     head = Gtk.Box(spacing=8)
     head.append(Gtk.Label(label=f"Nível {state['level']}", css_classes=["heading"], xalign=0,
                           hexpand=True))
-    head.append(Gtk.Label(label=f"Faltam {top - state['xp']} pontos para o nível "
-                                f"{state['level'] + 1}", css_classes=["dim-label", "caption"]))
-    more = Gtk.Button(label="Conquistas", css_classes=["quick"], valign=Gtk.Align.CENTER)
+    more = Gtk.Button(label="Conquistas", css_classes=["mini"], valign=Gtk.Align.CENTER)
     more.connect("clicked", lambda *_: open_trophies())
     head.append(more)
-    foot = Gtk.Box(spacing=8)
-    foot.append(Gtk.Label(label=streak_text(state), xalign=0, hexpand=True, wrap=True))
+    bar = Gtk.ProgressBar(fraction=(state["xp"] - floor) / (top - floor), css_classes=["xp"])
+    left = Gtk.Label(label=f"Faltam {top - state['xp']} pontos para o nível {state['level'] + 1}",
+                     css_classes=["dim-label", "caption"], xalign=0, wrap=True,
+                     max_width_chars=24)
+    foot = Gtk.Box(spacing=8, vexpand=True, valign=Gtk.Align.END)
+    foot.append(Gtk.Label(label=streak_text(state), xalign=0, hexpand=True, wrap=True,
+                          max_width_chars=18))
     if state["shields"]:
         foot.append(Gtk.Label(
             label="🛡️" * state["shields"],
             tooltip_text="Escudo: cobre um dia sem meta e mantém sua sequência.\n"
                          "Você ganha um a cada 5 metas batidas (até 2)."))
-    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["card", "days"])
-    bar = Gtk.ProgressBar(fraction=(state["xp"] - floor) / (top - floor), css_classes=["xp"])
-    for child in (head, bar, foot):
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "days"],
+                   width_request=210)
+    for child in (head, bar, left, foot):
         card.append(child)
     return card
 

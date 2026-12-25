@@ -145,7 +145,7 @@ def week_card(store, change_goal):
         foot = (Gtk.Image(icon_name="object-select-symbolic", css_classes=["clock"]) if hit else
                 Gtk.Label(label=hours(goal * 60) if goal else "folga",
                           css_classes=["caption", "dim-label"]))
-        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, height_request=120,
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, height_request=96,
                          tooltip_text=f"{WEEKDAYS[day.weekday()]}: {duration(seconds)}"
                          + (f" de {duration(goal * 60)}" if goal else " (folga)"))
         for child in (name, bar, foot):
@@ -155,10 +155,11 @@ def week_card(store, change_goal):
     head.append(Gtk.Label(label="Esta semana", css_classes=["heading"], xalign=0, hexpand=True))
     head.append(Gtk.Label(css_classes=["dim-label", "caption"], label=duration(total) + (
         f" de {duration(wanted)}" if wanted else "")))
-    change = Gtk.Button(label="Mudar metas", css_classes=["quick"], valign=Gtk.Align.CENTER)
+    change = Gtk.Button(label="Mudar metas", css_classes=["mini"], valign=Gtk.Align.CENTER)
     change.connect("clicked", lambda *_: change_goal())
     head.append(change)
-    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["card", "days"])
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "days"],
+                   width_request=390)
     card.append(head)
     card.append(row)
     return card
@@ -181,13 +182,13 @@ def days_card(store, open_period):
     head = Gtk.Box(spacing=8)
     for child in (icon, title, total):
         head.append(child)
-    more = Gtk.Button(label="Ver por período", css_classes=["quick"], valign=Gtk.Align.CENTER,
+    more = Gtk.Button(label="Ver por período", css_classes=["mini"], valign=Gtk.Align.CENTER,
                       tooltip_text="Foco e descanso por dia, semana ou mês (Ctrl+R)")
     more.connect("clicked", lambda *_: open_period())
     head.append(more)
     grid = DaysGrid(store, icon)
     grid.update_property([Gtk.AccessibleProperty.LABEL], [f"Seus dias. {total.get_label()}"])
-    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["card", "days"])
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "days"])
     card.append(head)
     card.append(grid)
     return card

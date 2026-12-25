@@ -275,12 +275,15 @@ class Window(Adw.ApplicationWindow):
     def page_home(self):
         hour = datetime.now().hour
         hello = "Bom dia" if 5 <= hour < 12 else "Boa tarde" if 12 <= hour < 18 else "Boa noite"
-        box = column(column_tight(left(hello, "greeting"),
-                                  left("Um bloco de cada vez.", "dim-label")),
-                     self.hero())
+        # tudo cabe sem rolar na janela de tamanho padrão; ao estreitar, os cartões se empilham
+        cards = Adw.WrapBox(child_spacing=12, line_spacing=12, justify=Adw.JustifyMode.FILL,
+                            justify_last_line=True, vexpand=False)
+        cards.append(week_card(self.store, lambda: open_goals(self)))
         if self.store.settings["game"]:
-            box.append(game_card(self.store, self.open_trophies))
-        box.append(week_card(self.store, lambda: open_goals(self)))
+            cards.append(game_card(self.store, self.open_trophies))
+        box = column(left(hello, "greeting"), self.hero(), cards, spacing=12)
+        box.set_margin_top(0)
+        box.set_margin_bottom(12)
         if self.store.later:
             later = Gtk.Expander(label=f"Anotado para depois ({len(self.store.later)})",
                                  child=self.later_cards(range(len(self.store.later))),
@@ -302,19 +305,21 @@ class Window(Adw.ApplicationWindow):
         return "Você já bateu a meta de hoje. O resto é bônus."
 
     def goal_text(self):
-        """Meta do dia: quanto já foi, quanto falta e uma barra."""
+        """Meta do dia: quanto já foi, quanto falta e uma barra. Devolve também a linha do que falta."""
         goal, minutes = self.store.goal_today(), self.store.minutes_today()
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True)
         text.append(left("META DE HOJE", "eyebrow"))
         if not goal:
             text.append(left("Dia de folga", "step"))
-            text.append(left(f"{duration(minutes * 60)} de foco hoje" if minutes else
-                             "Se quiser focar mesmo assim, o tempo conta."))
-            return text
+            rest = left(f"{duration(minutes * 60)} de foco hoje" if minutes else
+                        "Se quiser focar mesmo assim, o tempo conta.")
+            text.append(rest)
+            return text, rest
         text.append(left(f"{duration(minutes * 60)} de {duration(goal * 60)}", "step"))
-        text.append(left(self.goal_left(goal)))
-        text.append(Gtk.ProgressBar(fraction=min(1, minutes / goal), margin_top=8))
-        return text
+        rest = left(self.goal_left(goal))
+        text.append(rest)
+        text.append(Gtk.ProgressBar(fraction=min(1, minutes / goal), margin_top=6))
+        return text, rest
 
     def hero(self):
         """Cartão principal: a meta de hoje, o tempo do bloco e o botão de começar."""
@@ -324,12 +329,14 @@ class Window(Adw.ApplicationWindow):
         go.set_valign(Gtk.Align.CENTER)
         chips = {}
         missing = (self.store.goal_today() or 0) - self.store.minutes_today()
-        plan = left("", visible=missing > 0)  # a meta em blocos parece menor que em horas
+        text, plan = self.goal_text()
 
         def set_minutes(value):
             self.minutes = max(1, min(180, value))
             if missing > 0:
-                plan.set_label(blocks_left(missing, self.minutes))
+                # em blocos, a meta parece menor que em horas
+                plan.set_label(f"Faltam {duration(missing * 60)}. "
+                               f"{blocks_left(missing, self.minutes)}.")
             with_icon(go, "media-playback-start-symbolic", f"Começar {self.minutes} min")
             for m, chip in chips.items():
                 (chip.add_css_class if m == self.minutes else chip.remove_css_class)("on")
@@ -338,7 +345,7 @@ class Window(Adw.ApplicationWindow):
             small = self.minutes < 5 or (self.minutes == 5 and sign < 0)
             set_minutes(self.minutes + sign * (1 if small else 5))
 
-        times = Adw.WrapBox(child_spacing=8, line_spacing=8)
+        times = Adw.WrapBox(child_spacing=6, line_spacing=6, hexpand=True)
         for sign, icon, tip in ((-1, "list-remove-symbolic", "Menos tempo"),
                                 (1, "list-add-symbolic", "Mais tempo")):
             b = icon_button(icon, tip, lambda sign=sign: nudge(sign))
@@ -349,18 +356,21 @@ class Window(Adw.ApplicationWindow):
                                   css_classes=["circular", "soft"])
             chips[m].connect("clicked", lambda _b, m=m: set_minutes(m))
             times.append(chips[m])
+        actions = column_tight(go)
+        actions.set_valign(Gtk.Align.CENTER)
         if 0 < missing <= 60 and missing not in chips:
             chips[missing] = Gtk.Button(label=f"Fechar a meta: {missing} min",
-                                        css_classes=["pill", "soft"])
+                                        css_classes=["pill", "soft", "small"])
             chips[missing].connect("clicked", lambda *_: set_minutes(missing))
-            times.append(chips[missing])
+            actions.append(chips[missing])
         set_minutes(self.minutes)
-        help_button = button("Não consigo começar", self.stuck, "soft")
-        help_button.set_halign(Gtk.Align.START)
+        help_button = button("Não consigo começar", self.stuck, "soft", "small")
+        help_button.set_valign(Gtk.Align.CENTER)
+        times.append(help_button)
 
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, css_classes=["hero"])
-        for child in (line(self.goal_text(), go, spacing=16), plan, times, help_button):
-            card.append(child)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["hero"])
+        card.append(line(text, actions, spacing=16))
+        card.append(times)
         return card
 
     def open_trophies(self):
