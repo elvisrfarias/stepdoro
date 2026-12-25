@@ -26,26 +26,24 @@ window.stepdoro { font-size: %(size)d%%; }
     border-radius: 24px; padding: 22px; box-shadow: 0 8px 24px alpha(%(a)s, .28); }
 .hero .step { font-size: 150%%; font-weight: 800; }
 .hero button { font-weight: 700; }
+.hero progressbar > trough { background: alpha(black, .25); }
+.hero progressbar > trough > progress { background: white; }
+.hero progressbar > trough, .hero progressbar > trough > progress { min-height: 8px;
+    border-radius: 8px; }
 .hero .go, .hero .on { background: white; color: #1d1d28; }
 .hero .go:hover { background: alpha(white, .88); }
 .hero .soft:not(.on) { background: alpha(black, .22); color: white; }
 .hero .soft:not(.on):hover, .hero .soft:not(.on):checked { background: alpha(black, .34); }
-.hero .small { padding: 4px 16px; margin-top: 6px; }
 .hero .circular { min-width: 40px; min-height: 40px; padding: 0; }
-.hero .plan { background: alpha(black, .22); color: white; border-radius: 14px;
-    padding: 6px 14px; }
 .task { border-radius: 18px; padding: 8px 10px; }
 .task .name { font-weight: 600; }
-.text { padding: 5px 8px; font-weight: normal; border-radius: 10px; }
-.task.finished .name { opacity: .6; text-decoration: line-through; }
-.task progressbar > trough, .task progressbar > trough > progress { min-height: 5px;
-    border-radius: 5px; }
+.xp > trough, .xp > trough > progress { min-height: 8px; border-radius: 8px; }
+.xp > trough > progress { background: var(--accent-color); }
+.reward { border-radius: 18px; padding: 14px 22px; }
+.week > trough, .week > trough > progress { min-width: 14px; border-radius: 7px; }
+.week > trough { min-height: 60px; }
+.week > trough > progress { background: var(--accent-color); min-height: 0; }
 .quick { border-radius: 16px; padding: 6px 14px; min-height: 38px; }
-.ask, .ask text { background: transparent; }
-.pick { background: var(--accent-bg-color); color: white; min-width: 44px; min-height: 44px; }
-.dropzone { border: 3px dashed var(--accent-color); border-radius: 14px;
-    background: color-mix(in srgb, var(--accent-bg-color) 14%%, var(--dialog-bg-color)); }
-.inline { background: transparent; box-shadow: none; }
 .prio { border-radius: 99px; padding: 0 11px; min-height: 26px; font-size: 85%%;
     font-weight: 700; background: alpha(currentColor, .09); }
 .prio.top { background: var(--accent-bg-color); color: white; }
@@ -59,7 +57,6 @@ window.stepdoro { font-size: %(size)d%%; }
 .days { border-radius: 18px; padding: 16px 18px; }
 .total { border-radius: 18px; padding: 14px 18px; }
 .total .value { font-size: 160%%; font-weight: 800; }
-.now { border-radius: 20px; padding: 16px 18px; }
 .badge { background-image: linear-gradient(135deg, %(a)s, %(b)s); color: white;
     border-radius: 99px; padding: 22px; }
 .stat { border-radius: 18px; padding: 14px 26px; }
@@ -73,8 +70,9 @@ BLACK = """
 window.stepdoro, .stepdoro.focusing, .stepdoro.resting { background: #000; }
 .stepdoro .card, .hero { border: 1px solid #262626; box-shadow: none; }
 .hero { background: #0c0c0c; }
-.hero .soft:not(.on), .hero .plan { background: alpha(white, .10); }
+.hero .soft:not(.on) { background: alpha(white, .10); }
 .hero .soft:not(.on):hover, .hero .soft:not(.on):checked { background: alpha(white, .18); }
+.hero progressbar > trough { background: alpha(white, .15); }
 .badge { background: var(--accent-bg-color); }
 .controls { background: #0c0c0c; border: 1px solid #262626; }
 """

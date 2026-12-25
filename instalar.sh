@@ -14,7 +14,7 @@ icon=$icons/$icon_name.svg
 auto=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop  # ligado em Ajustes
 if [ "$1" = "--remover" ]; then
     rm -f "$desktop" "$auto" "$icon" "$icons/$id.svg"
-    echo "Atalho removido. Suas tarefas continuam em $base/stepdoro."
+    echo "Atalho removido. Seus dados continuam em $base/stepdoro."
     exit
 fi
 mkdir -p "$(dirname "$desktop")" "$(dirname "$icon")"
@@ -24,7 +24,7 @@ cat > "$desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Stepdoro
-Comment=Foco em passos pequenos
+Comment=Metas diárias de foco
 Exec=python3 -m stepdoro
 Path=$dir
 Icon=$icon_name

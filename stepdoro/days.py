@@ -11,16 +11,13 @@ STEP = CELL + GAP
 SHADES = (0.10, 0.27, 0.46, 0.68, 1.0)
 
 
-def level(seconds, done):
-    """0 a 4. Qualquer coisa feita no dia já acende o quadradinho."""
+def level(seconds, goal=0):
+    """0 a 4; 4 é meta batida. Sem meta (folga), conta por minutos."""
+    if seconds <= 0:
+        return 0
     minutes = seconds / 60
-    if minutes >= 90:
-        return 4
-    if minutes >= 45:
-        return 3
-    if minutes >= 15:
-        return 2
-    return 1 if seconds > 0 or done > 0 else 0
+    steps = (goal / 3, goal * 2 / 3, goal) if goal else (15, 45, 90)
+    return 1 + sum(minutes >= step for step in steps)
 
 
 def first_day(today, weeks):
@@ -31,16 +28,18 @@ def first_day(today, weeks):
 def duration(seconds):
     minutes = int(seconds // 60)
     if minutes >= 60:
-        return f"{minutes // 60} h {minutes % 60:02d} min"
+        return f"{minutes // 60} h" + (f" {minutes % 60:02d} min" if minutes % 60 else "")
     return f"{minutes} min" if minutes or seconds <= 0 else "menos de 1 min"
 
 
-def describe(day, seconds, done, stats):
+def describe(day, seconds, goal, stats):
     """Texto ao passar o mouse, uma informação por linha."""
     lines = [f"{WEEKDAYS[day.weekday()]}, {day.day} de {MONTHS[day.month - 1]}"]
-    if not (seconds > 0 or done > 0 or stats):
+    if not (seconds > 0 or stats):
         return f"{lines[0]}\nSem registro"
     lines.append(f"Foco líquido: {duration(seconds)}")
+    if goal:
+        lines.append(f"Meta: {duration(goal * 60)}" + (" (batida)" if seconds >= goal * 60 else ""))
     if stats:
         full, partial = stats.get("full", 0), stats.get("partial", 0)
         blocks = f"Pomodoros completos: {full}"
@@ -49,7 +48,6 @@ def describe(day, seconds, done, stats):
         lines += [blocks, f"Descanso: {duration(stats.get('rest', 0))}"]
         if stats.get("paused", 0) > 0:
             lines.append(f"Foco pausado: {duration(stats['paused'])}")
-    lines.append(f"Itens feitos: {done}")
     missing = seconds - stats.get("focus", 0)
     if missing > 0:  # foco de antes de o app contar blocos e descanso
         lines.append("Pomodoros e descanso não eram registrados" if not stats else
@@ -68,8 +66,7 @@ class DaysGrid(Gtk.Widget):
         return max(1, min(WEEKS, (self.get_width() - LEFT + GAP) // STEP))
 
     def data(self, day):
-        key = day.isoformat()
-        return self.store.log.get(key, 0), self.store.done.get(key, 0)
+        return self.store.log.get(day.isoformat(), 0), self.store.goal(day)
 
     def write(self, snapshot, text, x, y, color):
         layout = self.create_pango_layout(text)
@@ -130,9 +127,51 @@ class DaysGrid(Gtk.Widget):
         return True
 
 
+def week_card(store, change_goal):
+    """A semana, de domingo a sábado: uma barra por dia, cheia quando bate a meta."""
+    today = date.today()
+    row = Gtk.Box(spacing=8, homogeneous=True)
+    total = wanted = 0
+    for i in range(7):
+        day = first_day(today, 1) + timedelta(days=i)
+        seconds, goal = store.log.get(day.isoformat(), 0), store.goal(day)
+        total, wanted = total + seconds, wanted + goal * 60
+        hit = seconds > 0 and seconds >= goal * 60
+        name = Gtk.Label(label=WEEKDAYS[day.weekday()][:3].lower(),
+                         css_classes=["caption", "heading" if day == today else "dim-label"])
+        bar = Gtk.ProgressBar(orientation=Gtk.Orientation.VERTICAL, inverted=True, vexpand=True,
+                              halign=Gtk.Align.CENTER, css_classes=["week"],
+                              fraction=1 if hit else seconds / (goal * 60) if goal else 0)
+        foot = (Gtk.Image(icon_name="object-select-symbolic", css_classes=["clock"]) if hit else
+                Gtk.Label(label=hours(goal * 60) if goal else "folga",
+                          css_classes=["caption", "dim-label"]))
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, height_request=120,
+                         tooltip_text=f"{WEEKDAYS[day.weekday()]}: {duration(seconds)}"
+                         + (f" de {duration(goal * 60)}" if goal else " (folga)"))
+        for child in (name, bar, foot):
+            column.append(child)
+        row.append(column)
+    head = Gtk.Box(spacing=8)
+    head.append(Gtk.Label(label="Esta semana", css_classes=["heading"], xalign=0, hexpand=True))
+    head.append(Gtk.Label(css_classes=["dim-label", "caption"], label=duration(total) + (
+        f" de {duration(wanted)}" if wanted else "")))
+    change = Gtk.Button(label="Mudar metas", css_classes=["quick"], valign=Gtk.Align.CENTER)
+    change.connect("clicked", lambda *_: change_goal())
+    head.append(change)
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["card", "days"])
+    card.append(head)
+    card.append(row)
+    return card
+
+
+def hours(seconds):
+    """'3 h' ou '2,5 h', para caber embaixo da barra."""
+    return f"{seconds / 3600:.3g} h".replace(".", ",")
+
+
 def days_card(store, open_period):
     since = first_day(date.today(), WEEKS).isoformat()
-    active = {d for log in (store.log, store.done) for d, n in log.items() if n > 0 and d >= since}
+    active = {d for d, n in store.log.items() if n > 0 and d >= since}
     icon = Gtk.Image(icon_name="x-office-calendar-symbolic", css_classes=["clock"])
     title = Gtk.Label(label="Seus dias", css_classes=["heading"], xalign=0, hexpand=True)
     n = len(active)

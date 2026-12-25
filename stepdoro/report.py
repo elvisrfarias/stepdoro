@@ -45,7 +45,7 @@ def units(start, end):
 
 
 def first_record(store):
-    days = [d for log in (store.log, store.done, store.stats) for d in log]
+    days = [d for log in (store.log, store.stats) for d in log]
     return date.fromisoformat(min(days)) if days else None
 
 
@@ -60,7 +60,6 @@ def total(store, start, end):
     logged = {d: n for d, n in store.log.items() if a <= d <= b and n > 0}
     result["unknown"] = max(0, sum(logged.values()) - result["focus"])
     result["focus"] = sum(logged.values())
-    result["done"] = sum(n for d, n in store.done.items() if a <= d <= b)
     result["active"] = len(logged)
     result["days"] = (end - start).days + 1
     return result

@@ -1,0 +1,68 @@
+"""Cartão de nível e sequência na tela inicial e a janela de conquistas."""
+from gi.repository import Adw, Gtk
+
+from .days import duration
+from .game import ACHIEVEMENTS, GOAL_XP, START_XP, level_floor, summary
+
+
+def streak_text(state):
+    n = state["streak"]
+    return ("Bata a meta para começar uma sequência" if not n else
+            "🔥 1 meta batida" if n == 1 else f"🔥 {n} metas seguidas")
+
+
+def game_card(store, open_trophies):
+    state = summary(store)
+    floor, top = level_floor(state["level"]), level_floor(state["level"] + 1)
+    head = Gtk.Box(spacing=8)
+    head.append(Gtk.Label(label=f"Nível {state['level']}", css_classes=["heading"], xalign=0,
+                          hexpand=True))
+    head.append(Gtk.Label(label=f"Faltam {top - state['xp']} pontos para o nível "
+                                f"{state['level'] + 1}", css_classes=["dim-label", "caption"]))
+    more = Gtk.Button(label="Conquistas", css_classes=["quick"], valign=Gtk.Align.CENTER)
+    more.connect("clicked", lambda *_: open_trophies())
+    head.append(more)
+    foot = Gtk.Box(spacing=8)
+    foot.append(Gtk.Label(label=streak_text(state), xalign=0, hexpand=True, wrap=True))
+    if state["shields"]:
+        foot.append(Gtk.Label(
+            label="🛡️" * state["shields"],
+            tooltip_text="Escudo: cobre um dia sem meta e mantém sua sequência.\n"
+                         "Você ganha um a cada 5 metas batidas (até 2)."))
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["card", "days"])
+    bar = Gtk.ProgressBar(fraction=(state["xp"] - floor) / (top - floor), css_classes=["xp"])
+    for child in (head, bar, foot):
+        card.append(child)
+    return card
+
+
+def amount(key, value):
+    return duration(value * 60) if key == "minutes" else str(value)
+
+
+class TrophiesDialog(Adw.Dialog):
+    def __init__(self, store):
+        super().__init__(title="Conquistas", content_width=500, content_height=640)
+        state = summary(store)
+        page = Adw.PreferencesPage()
+        rules = Adw.PreferencesGroup(description=(
+            f"1 ponto por minuto de foco, {START_XP} por começar o dia e {GOAL_XP} por bater a "
+            "meta. Folga não quebra a sequência, e um escudo cobre um dia sem meta."))
+        page.add(rules)
+        group = Adw.PreferencesGroup()
+        for name, how, key, need in ACHIEVEMENTS:
+            value = min(state[key], need)
+            done = value >= need
+            row = Adw.ActionRow(title=name, subtitle=how)
+            row.add_prefix(Gtk.Label(label="🏆" if done else "🔒", opacity=1 if done else 0.5))
+            if done:
+                row.add_suffix(Gtk.Image(icon_name="object-select-symbolic",
+                                         css_classes=["clock"], tooltip_text="Conquistada"))
+            else:
+                row.add_suffix(Gtk.Label(label=f"{amount(key, value)} de {amount(key, need)}",
+                                         css_classes=["dim-label", "caption"]))
+            group.add(row)
+        page.add(group)
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(Adw.HeaderBar())
+        self.set_child(view)

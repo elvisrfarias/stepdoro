@@ -1,19 +1,22 @@
 """Dados e temporizador, sem dependência da interface."""
 import json
 import os
+import shutil
 import time
-import uuid
 from datetime import date
 from pathlib import Path
 
-PRIORITIES = ("A", "B", "C")
 DEFAULTS = {
     "theme": "system", "palette": "tomate", "text": "normal", "clock": "ring",
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
-    "halfway": False, "plan": True, "sound": True, "focus_sound": "conquista", "break_sound": "voltar", "confetti": True, "days": True,
+    "halfway": False, "plan_text": "", "sound": True, "focus_sound": "conquista",
+    "break_sound": "voltar", "confetti": True, "days": True,
     "block": False, "blocked": [], "browser": False,
-    "ai": False, "version": 3,
+    "version": 3,
+    "game": True,
+    "goals": [180] * 5 + [300] * 2,  # minutos de segunda a domingo; 0 é folga
 }
+GOAL_MAX = 16 * 60
 SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
     "focus_sound": SOUNDS,
@@ -36,7 +39,8 @@ def parse_presets(text):
 
 def clean_settings(raw):
     """Aplica os padrões a tudo que faltar ou for inválido."""
-    result = dict(DEFAULTS, presets=list(DEFAULTS["presets"]), blocked=[])
+    result = dict(DEFAULTS, presets=list(DEFAULTS["presets"]), blocked=[],
+                  goals=list(DEFAULTS["goals"]))
     if not isinstance(raw, dict):
         return result
     if "version" not in raw:  # até a versão 1 o padrão era 10 min e quatro atalhos
@@ -56,6 +60,13 @@ def clean_settings(raw):
             ok = value is not None
         elif key == "blocked":
             ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+        elif key == "goals":
+            if value is None and "goal_week" in raw:  # antes era uma meta só de segunda a sexta
+                value = [raw["goal_week"]] * 5 + [raw.get("goal_sat"), raw.get("goal_sun")]
+            ok = (isinstance(value, list) and len(value) == 7
+                  and all(type(v) is int and 0 <= v <= GOAL_MAX for v in value))
+        elif isinstance(default, str):
+            ok = isinstance(value, str)
         elif isinstance(default, bool):
             ok = isinstance(value, bool)
         else:
@@ -73,19 +84,20 @@ def default_path():
 class Store:
     def __init__(self, path=None):
         self.path = Path(path or default_path())
-        self.tasks, self.later, self.log = [], [], {}
-        self.done = {}  # itens concluídos por dia
-        self.stats = {}  # por dia: blocos, descanso e pausas (ver add_stats)
+        self.later, self.log = [], {}
+        self.stats = {}  # por dia: blocos, descanso, pausas e meta (ver add_stats)
         self.settings = clean_settings(None)
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text("utf-8"))
-                self.tasks = data["tasks"]
                 self.later = data["later"]
                 self.log = data["log"]
-                self.done = data.get("done", {})
                 self.stats = data.get("stats", {})
                 self.settings = clean_settings(data.get("settings"))
+                if "tasks" in data:  # versão com tarefas: guarda uma cópia antes de mudar
+                    copy = self.path.with_name("dados-com-tarefas.json")
+                    if not copy.exists():
+                        shutil.copy2(self.path, copy)
             except (ValueError, KeyError, TypeError):
                 # Nunca sobrescreve um arquivo ilegível: guarda uma cópia.
                 self.path.replace(self.path.with_suffix(f".{int(time.time())}.bak"))
@@ -94,48 +106,9 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(
-            {"tasks": self.tasks, "later": self.later, "log": self.log, "done": self.done,
-             "stats": self.stats, "settings": self.settings},
+            {"later": self.later, "log": self.log, "stats": self.stats, "settings": self.settings},
             ensure_ascii=False, indent=2), "utf-8")
         tmp.replace(self.path)
-
-    def add_task(self, title, priority="B"):
-        title = title.strip()
-        if not title:
-            return None
-        task = {"id": uuid.uuid4().hex, "title": title, "priority": priority,
-                "done": False, "plan": "", "steps": []}
-        self.tasks.append(task)
-        self.save()
-        return task
-
-    def get(self, task_id):
-        return next((t for t in self.tasks if t["id"] == task_id), None)
-
-    def rename(self, item, title):
-        title = " ".join(title.split())
-        if title and title != item["title"]:
-            item["title"] = title
-            self.save()
-
-    def remove_task(self, task):
-        self.tasks.remove(task)
-        self.save()
-
-    def add_step(self, task, title, first=False):
-        title = title.strip()
-        if not title:
-            return None
-        step = {"title": title, "done": False}
-        task["steps"].insert(0 if first else len(task["steps"]), step)
-        self.save()
-        return step
-
-    def next_step(self, task):
-        return next((s for s in task["steps"] if not s["done"]), None)
-
-    def ordered(self):
-        return sorted(self.tasks, key=lambda t: (t["done"], t["priority"]))
 
     def add_later(self, text):
         text = text.strip()
@@ -147,9 +120,6 @@ class Store:
     def set(self, key, value):
         self.settings[key] = value
         self.save()
-
-    def later_to_task(self, index):
-        return self.add_task(self.later.pop(index))
 
     def drop_later(self, index):
         self.later.pop(index)
@@ -167,6 +137,7 @@ class Store:
         if seconds > 0:
             self.log[day] = self.log.get(day, 0) + seconds
             self.add_stats(focus=seconds, paused=paused, full=complete, partial=not complete)
+            self.stats[day]["goal"] = self.goal(date.today())  # a meta pode mudar depois
         self.save()
 
     def log_rest(self, seconds):
@@ -174,16 +145,18 @@ class Store:
             self.add_stats(rest=seconds)
         self.save()
 
-    def mark(self, item, done):
-        """Marca ou desmarca um passo ou tarefa e conta no dia de hoje."""
-        if item["done"] != done:
-            item["done"] = done
-            day = date.today().isoformat()
-            self.done[day] = max(0, self.done.get(day, 0) + (1 if done else -1))
-        self.save()
-
     def minutes_today(self):
         return self.log.get(date.today().isoformat(), 0) // 60
+
+    def goal(self, day):
+        """Meta do dia em minutos; 0 é folga. Dias passados guardam a meta que valia."""
+        saved = self.stats.get(day.isoformat(), {}).get("goal")
+        if saved is not None and day < date.today():
+            return saved
+        return self.settings["goals"][day.weekday()]
+
+    def goal_today(self):
+        return self.goal(date.today())
 
 
 class Timer:

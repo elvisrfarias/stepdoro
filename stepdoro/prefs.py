@@ -2,8 +2,8 @@
 from gi.repository import Adw, Gio, GObject, Gtk
 
 from . import autostart
-from .core import CHOICES, parse_presets
-from .draft import model_row
+from .core import CHOICES, GOAL_MAX, parse_presets
+from .days import WEEKDAYS
 from .sound import play_sound
 from .style import PALETTES
 
@@ -55,6 +55,37 @@ def apps_page(window, on_change):
     view.add_top_bar(Adw.HeaderBar())
     view.add_top_bar(search)
     return Adw.NavigationPage(title="Apps bloqueados", child=view)
+
+
+def goals_group(window):
+    """Uma linha por dia da semana, em horas."""
+    store = window.store
+    group = Adw.PreferencesGroup(title="Meta de cada dia", description="Em horas. 0 é folga.")
+
+    def changed(row, _p, i):
+        goals = list(store.settings["goals"])
+        goals[i] = round(row.get_value() * 60)
+        if goals != store.settings["goals"]:
+            store.set("goals", goals)
+            window.apply_settings()
+    for i, name in enumerate(WEEKDAYS):
+        row = Adw.SpinRow.new_with_range(0, GOAL_MAX / 60, 0.5)
+        row.set_title(name)
+        row.set_digits(2)  # aceita 1,25 (1 h 15 min) digitado
+        row.set_value(store.settings["goals"][i] / 60)
+        row.connect("notify::value", changed, i)
+        group.add(row)
+    return group
+
+
+def open_goals(window):
+    page = Adw.PreferencesPage()
+    page.add(goals_group(window))
+    view = Adw.ToolbarView(content=page)
+    view.add_top_bar(Adw.HeaderBar())
+    dialog = Adw.Dialog(title="Suas metas", content_width=460, content_height=600, child=view)
+    dialog.present(window)
+    return dialog
 
 
 def open_prefs(window):
@@ -136,13 +167,20 @@ def open_prefs(window):
     pause.set_value(store.settings["break"])
     pause.connect("notify::value", lambda r, _p: change("break", int(r.get_value())))
 
+    page.add(goals_group(window))
     group("Aparência", combo("theme"), colors, combo("text"), combo("clock"),
           switch("days", "Mostrar “Seus dias”", "Quadro com os dias em que você usou o Stepdoro"))
+
+    group("Motivação",
+          switch("game", "Pontos, sequência e conquistas", "Mostra seu progresso como em um jogo"))
     group("Tempo", default, presets, pause,
           switch("auto_break", "Começar a pausa sozinho", "Quando o tempo do bloco acabar"))
+    plan = Adw.EntryRow(title="Se eu me distrair, então vou… (ex.: anotar e voltar)",
+                        show_apply_button=True, text=store.settings["plan_text"])
+    plan.connect("apply", lambda r: change("plan_text", r.get_text().strip()))
     group("Durante o foco",
-          switch("halfway", "Lembrete no meio do bloco", "Pergunta se você ainda está na tarefa"),
-          switch("plan", "Plano “se… então…”", "Mostra o campo antes de começar"),
+          switch("halfway", "Lembrete no meio do bloco", "Pergunta se você ainda está no foco"),
+          plan,
           switch("confetti", "Confete", "Comemora quando o tempo do bloco acaba"))
     sound = switch("sound", "Tocar som",
                    "Repete até você voltar ao Stepdoro, no máximo 6 vezes")
@@ -179,14 +217,6 @@ def open_prefs(window):
         row.set_sensitive(not window.locked())
     group("Bloqueio", *blocking)
 
-    helper = switch("ai", "Sugerir passos com IA",
-                    "Cria um rascunho a partir de uma frase ou imagem. Pode errar.")
-
-    def model_ready(ready):
-        helper.set_sensitive(ready)
-        if not ready:
-            helper.set_active(False)
-    group("Assistente (experimental)", helper, model_row(model_ready))
     dialog.connect("closed", lambda *_: window.arm_blocker())
     dialog.present(window)
     return dialog

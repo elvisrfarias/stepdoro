@@ -1,39 +1,46 @@
 # Stepdoro
 
-Foco em passos pequenos (step + pomodoro), para adultos com TDAH. Junta uma lista de
-tarefas divididas em passos com um cronômetro, usando ideias da terapia
+Metas diárias de foco (pomodoro), para adultos com TDAH. Você diz quantas horas quer estudar
+ou trabalhar em cada dia e o Stepdoro conta, um bloco de cada vez. O que fazer fica onde você
+já organiza: uma plataforma de estudos, um caderno, outro app. Usa ideias da terapia
 cognitivo-comportamental (TCC).
 
-![Tela inicial com o próximo passo, as tarefas e o quadro de dias](docs/inicio.png)
+![Tela inicial com a meta de hoje, a semana e o quadro de dias](docs/inicio.png)
 
-*As tarefas e os dias das imagens são exemplos.*
+*As metas e os dias das imagens são exemplos.*
 
 > O Stepdoro não foi testado em estudos clínicos, não faz diagnóstico e não substitui
 > terapia ou medicação.
 
 ## Como funciona
 
-1. Anote uma tarefa e divida em passos pequenos.
-2. O cartão do topo mostra só o próximo passo. Escolha o tempo e clique em **Começar**.
+1. Em **Mudar metas**, escolha as horas de cada dia da semana. 0 é folga.
+2. No cartão do topo, escolha o tempo do bloco e clique em **Começar**.
 3. Durante o foco, a tela mostra só o relógio.
-4. No fim, veja o que fez, resolva o que anotou e faça uma pausa.
+4. No fim, veja quanto falta para a meta, resolva o que anotou e faça uma pausa.
 
-| Só o relógio | Passo e notas |
-| --- | --- |
-| ![Relógio pequeno em fundo preto, com os botões visíveis](docs/foco.png) | ![Janela com o passo atual e um campo de anotação](docs/passo-e-notas.png) |
+Só conta o tempo focado: pausas ficam de fora.
+
+![Durante o foco: só o relógio, em fundo preto, com os botões visíveis](docs/foco.png)
 
 Mexa o mouse ou aperte uma tecla para ver os botões; eles somem depois de 3 segundos:
-pausar, mais 5 minutos, passo e notas, encerrar. Para usar em uma segunda tela, arraste a
+pausar, mais 5 minutos, notas, encerrar. Para usar em uma segunda tela, arraste a
 janela até ela e aperte `F11`.
 
 Também tem:
 
-- **Prioridades:** Agora, Logo e Depois.
-- **Não consigo começar:** em "Tempo e opções", ajuda a escolher uma ação de até 2 minutos.
-- **Plano "se… então…":** o que fazer quando vier a distração.
+- **Pontos e níveis:** 1 ponto por minuto de foco, 20 por começar o dia e 50 por bater a meta.
+- **Sequência:** metas batidas seguidas. Folga não quebra, e um escudo cobre um dia sem meta
+  (você começa com um e ganha outro a cada 5 metas batidas, até 2).
+- **Conquistas:** marcos de horas, metas e sequência. Dá para desligar pontos, sequência e
+  conquistas em Ajustes > Motivação.
+- **Esta semana:** uma barra por dia, cheia quando você bate a meta.
+- **Não consigo começar:** ajuda a escolher uma ação de até 2 minutos.
+- **Plano "se… então…":** o que fazer quando vier a distração. Escreva em Ajustes > Durante o
+  foco; ele aparece nas notas.
 - **Anotar para depois:** guarda a ideia que apareceu no meio do foco.
-- **Seus dias:** um quadro com os dias em que você usou o app. Passe o mouse em um dia para
-  ver o foco líquido, os pomodoros, o descanso e os itens feitos.
+- **Seus dias:** um quadro com os dias em que você usou o app. A cor mais forte é meta batida.
+  Passe o mouse em um dia para ver o foco líquido, a meta, os pomodoros e o descanso.
 - **Resumo por período:** em "Ver por período", escolha as datas e compare foco e descanso
   por dia, semana ou mês.
 
@@ -47,7 +54,7 @@ só no Ubuntu 26.04, com GNOME. No Ubuntu:
 Na pasta do projeto:
 
     ./instalar.sh              # coloca no menu de aplicativos, sem sudo
-    ./instalar.sh --remover    # tira do menu; as tarefas ficam
+    ./instalar.sh --remover    # tira do menu; seus dados ficam
 
 O atalho aponta para esta pasta: se mudar a pasta de lugar, rode `./instalar.sh` de novo.
 Sem o atalho o GNOME não mostra as notificações.
@@ -58,7 +65,6 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 
 | Tecla | Ação |
 | --- | --- |
-| `Ctrl+N` | Nova tarefa |
 | `Ctrl+Enter` | Começar o bloco |
 | `Ctrl+P` | Pausar ou continuar |
 | `Ctrl+R` | Resumo por período |
@@ -72,7 +78,7 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 | --- | --- |
 | ![Janela de ajustes com tema, cor, texto e relógio](docs/ajustes.png) | ![Tela inicial com fundo todo preto](docs/preto-total.png) |
 
-Dá para mudar tema, cor, tamanho do texto, tipo de relógio (anel, barra ou só números),
+Dá para mudar a meta de cada dia, tema, cor, tamanho do texto, tipo de relógio (anel, barra ou só números),
 tempos de foco e pausa, sons do fim do foco e da pausa, confete e lembretes. Em
 Ajustes > Sistema, o Stepdoro pode abrir sozinho quando você liga o computador.
 
@@ -99,20 +105,13 @@ Para testar: `about:debugging#/runtime/this-firefox` > "Carregar extensão tempo
 `extensao/manifest.json`. Ela some ao reiniciar o Firefox; para ficar permanente precisa
 ser assinada em addons.mozilla.org.
 
-## Sugerir passos com IA (experimental)
-
-Transforma uma frase ou imagem em um rascunho de passos.
-
-    sudo apt install llama.cpp tesseract-ocr tesseract-ocr-por
-
-Depois, em Ajustes > Assistente, baixe o modelo Qwen3.5 2B (1,3 GB, Apache 2.0) e ligue a
-opção. Tudo roda no computador; o modelo sai da memória ao fechar a janela. O rascunho pode
-ter erros e precisa ser conferido. Letra de mão não funciona bem.
-
 ## Seus dados
 
-Tarefas, anotações e ajustes ficam só neste computador, em
+Horas de foco, metas, anotações e ajustes ficam só neste computador, em
 `~/.local/share/stepdoro/dados.json`. Para fazer backup, copie esse arquivo.
+
+Até dezembro de 2026 o Stepdoro tinha tarefas. Ao abrir a versão nova, uma cópia do arquivo
+antigo fica em `dados-com-tarefas.json`, na mesma pasta.
 
 ## Desenvolvimento
 
