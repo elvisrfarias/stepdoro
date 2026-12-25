@@ -14,7 +14,7 @@ SCHEMES = {"system": Adw.ColorScheme.DEFAULT, "light": Adw.ColorScheme.FORCE_LIG
            "dark": Adw.ColorScheme.FORCE_DARK, "black": Adw.ColorScheme.FORCE_DARK}
 
 CSS = """
-window.stepdoro { font-size: %(size)d%%; }
+window.stepdoro { font-size: %(size)d%%; transition: background-image 300ms ease-out; }
 .stepdoro headerbar { background: transparent; box-shadow: none; }
 .stepdoro.focusing { background-image: linear-gradient(160deg,
     alpha(%(a)s, .30), alpha(%(b)s, .10) 60%%, transparent); }
@@ -34,8 +34,9 @@ window.stepdoro { font-size: %(size)d%%; }
 .hero .go:hover { background: alpha(white, .88); }
 .hero .soft:not(.on) { background: alpha(black, .22); color: white; }
 .hero .soft:not(.on):hover, .hero .soft:not(.on):checked { background: alpha(black, .34); }
-.hero .circular { min-width: 34px; min-height: 34px; padding: 0; }
-.hero .small { padding: 5px 14px; }
+.hero .circular { min-width: 32px; min-height: 32px; padding: 0; }
+.hero .small { padding: 4px 8px; }
+.hero .go { padding: 10px 20px; }
 .task { border-radius: 18px; padding: 8px 10px; }
 .task .name { font-weight: 600; }
 .xp > trough, .xp > trough > progress { min-height: 8px; border-radius: 8px; }
@@ -53,7 +54,7 @@ window.stepdoro { font-size: %(size)d%%; }
     padding: 10px 14px; }
 .controls .control { min-height: 48px; min-width: 48px; padding: 0; -gtk-icon-size: 22px;
     font-size: 115%%; font-weight: 700; }
-.controls .control.text-button { padding: 0 6px; }
+.controls .control.text-button { padding: 0; }
 .days { border-radius: 18px; padding: 12px 16px; }
 .mini { border-radius: 12px; padding: 2px 12px; min-height: 28px; font-size: 90%%; }
 .total { border-radius: 18px; padding: 14px 18px; }

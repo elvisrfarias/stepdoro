@@ -7,7 +7,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
 from .blocker import GRACE, Blocker  # noqa: E402
 from .bridge import Bridge  # noqa: E402
@@ -23,6 +23,7 @@ from .style import Style  # noqa: E402
 from .trophies import TrophiesDialog, game_card  # noqa: E402
 
 APP_ID = "io.github.stepdoro.Stepdoro"
+FADE = 300  # troca de tela, em milissegundos
 SOUND_TIMES, SOUND_EVERY = 6, 8  # quantas vezes o aviso toca e de quantos em quantos segundos
 SCIENCE = (
     "O Stepdoro usa ideias da terapia cognitivo-comportamental (TCC) para TDAH em adultos:\n\n"
@@ -113,7 +114,9 @@ class Window(Adw.ApplicationWindow):
         self.style = Style()
         self.style.apply(store.settings)
 
-        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.stack = Gtk.Stack(transition_duration=FADE, vexpand=True)
+        self.stack.connect("notify::transition-running", lambda *_: self.drop_old_pages())
+        self.scroll, self.animations = None, []
         self.shown = self.begin = self.pause_button = None
         self.closing = False
         self.controls = self.details = self.leave_button = None
@@ -128,9 +131,9 @@ class Window(Adw.ApplicationWindow):
                                       self.show_shortcuts))
         header.pack_end(icon_button("view-fullscreen-symbolic", "Tela cheia (F11)",
                                     self.toggle_fullscreen))
-        self.view = view = Adw.ToolbarView()
+        self.view = view = Adw.ToolbarView(extend_content_to_top_edge=True)
         view.add_top_bar(header)
-        self.toasts = Adw.ToastOverlay(child=self.scroll)
+        self.toasts = Adw.ToastOverlay(child=self.stack)
         view.set_content(self.toasts)
         self.confetti = Confetti()
         over = Gtk.Overlay(child=view)
@@ -164,25 +167,58 @@ class Window(Adw.ApplicationWindow):
         """Uma tela só, que muda com o momento: planejar, focar, encerrar ou pausar."""
         timing = self.mode in ("running", "break")
         page = self.page_home() if self.mode == "setup" else getattr(self, f"page_{self.mode}")()
-        self.view.set_extend_content_to_top_edge(timing)
         for mode, css in (("running", "focusing"), ("break", "resting")):
             (self.add_css_class if self.mode == mode else self.remove_css_class)(css)
+        same, self.shown = self.shown == self.mode, self.mode
         if timing:
-            self.shown = self.mode
-            self.toasts.set_child(page)
+            self.show_page(page, same)
             self.show_controls()
             return
         self.controls = self.leave_button = None
         self.stop_hiding()
         self.view.set_reveal_top_bars(True)
-        self.toasts.set_child(self.scroll)
+        self.set_title("Stepdoro")
         page.set_valign(Gtk.Align.FILL if self.mode == "setup" else Gtk.Align.CENTER)
-        if self.mode in ("setup", "done"):
-            self.set_title("Stepdoro")
-        same, self.shown = self.shown == self.mode, self.mode
-        position = self.scroll.get_vadjustment().get_value() if same else 0
-        self.scroll.set_child(Adw.Clamp(child=page, maximum_size=700, tightening_threshold=600))
-        GLib.idle_add(lambda: self.scroll.get_vadjustment().set_value(position))
+        clamp = Adw.Clamp(child=page, maximum_size=700, tightening_threshold=600)
+        if same:  # só atualiza o conteúdo e fica na mesma altura
+            scroll = self.scroll
+            position = scroll.get_vadjustment().get_value()
+            scroll.set_child(clamp)
+            GLib.idle_add(lambda: scroll.get_vadjustment().set_value(position))
+            return
+        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=clamp)
+        # a barra do topo fica por cima do conteúdo: assim nada pula quando ela some
+        self.view.bind_property("top-bar-height", self.scroll, "margin-top",
+                                GObject.BindingFlags.SYNC_CREATE)
+        self.show_page(self.scroll, False)
+
+    def show_page(self, page, same):
+        """Troca a tela com um esmaecer; a mesma tela só é atualizada."""
+        old = self.stack.get_visible_child()
+        if old:
+            old.set_can_target(False)  # sem clique duplo na tela que está saindo
+        self.stack.add_child(page)
+        self.stack.set_transition_type(Gtk.StackTransitionType.NONE if same or not old
+                                       else Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_visible_child(page)
+        self.drop_old_pages()
+
+    def drop_old_pages(self):
+        if self.stack.get_transition_running():
+            return
+        child = self.stack.get_first_child()
+        while child:
+            following = child.get_next_sibling()
+            if child is not self.stack.get_visible_child():
+                self.stack.remove(child)
+            child = following
+
+    def animate(self, widget, start, end, callback, duration=700):
+        """Sem animações no sistema, vai direto ao valor final."""
+        animation = Adw.TimedAnimation.new(widget, start, end, duration,
+                                           Adw.CallbackAnimationTarget.new(callback))
+        self.animations.append(animation)  # senão o Python a descarta no meio
+        animation.play()
 
     def apply_settings(self):
         self.style.apply(self.store.settings)
@@ -326,7 +362,7 @@ class Window(Adw.ApplicationWindow):
         self.begin = self.start
         go = button("", self.start, "go")
         go.set_tooltip_text("Ctrl+Enter")
-        go.set_valign(Gtk.Align.CENTER)
+        go.set_halign(Gtk.Align.FILL)
         chips = {}
         missing = (self.store.goal_today() or 0) - self.store.minutes_today()
         text, plan = self.goal_text()
@@ -345,7 +381,7 @@ class Window(Adw.ApplicationWindow):
             small = self.minutes < 5 or (self.minutes == 5 and sign < 0)
             set_minutes(self.minutes + sign * (1 if small else 5))
 
-        times = Adw.WrapBox(child_spacing=6, line_spacing=6, hexpand=True)
+        times = Adw.WrapBox(child_spacing=4, line_spacing=4, hexpand=True)
         for sign, icon, tip in ((-1, "list-remove-symbolic", "Menos tempo"),
                                 (1, "list-add-symbolic", "Mais tempo")):
             b = icon_button(icon, tip, lambda sign=sign: nudge(sign))
@@ -358,19 +394,22 @@ class Window(Adw.ApplicationWindow):
             times.append(chips[m])
         actions = column_tight(go)
         actions.set_valign(Gtk.Align.CENTER)
-        if 0 < missing <= 60 and missing not in chips:
-            chips[missing] = Gtk.Button(label=f"Fechar a meta: {missing} min",
-                                        css_classes=["pill", "soft", "small"])
-            chips[missing].connect("clicked", lambda *_: set_minutes(missing))
-            actions.append(chips[missing])
+        same_width = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)  # uma coluna à direita
+        same_width.add_widget(actions)
+        if 0 < missing <= 60:  # começa na hora, sem mudar o tempo escolhido
+            close = with_icon(button("", lambda: self.start(minutes=missing), "soft", "small"),
+                              "media-playback-start-symbolic", f"Fechar a meta: {missing} min")
+            close.set_halign(Gtk.Align.FILL)
+            actions.append(close)
         set_minutes(self.minutes)
         help_button = button("Não consigo começar", self.stuck, "soft", "small")
-        help_button.set_valign(Gtk.Align.CENTER)
-        times.append(help_button)
+        help_button.set_valign(Gtk.Align.START)
+        help_button.set_halign(Gtk.Align.FILL)
+        same_width.add_widget(help_button)
 
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["hero"])
         card.append(line(text, actions, spacing=16))
-        card.append(times)
+        card.append(line(times, help_button, spacing=8))
         return card
 
     def open_trophies(self):
@@ -385,7 +424,7 @@ class Window(Adw.ApplicationWindow):
             self.render()
 
     # ---------- Foco
-    def start(self, first_step=""):
+    def start(self, first_step="", minutes=None):
         self.first_step = first_step  # vem de "Não consigo começar"; não fica salvo
         self.stop_sound()
         self.confetti.stop()  # nada se mexendo durante o foco
@@ -394,7 +433,7 @@ class Window(Adw.ApplicationWindow):
         self.resolved = 0
         self.halfway_sent = False
         self.blocker = self.leaving = None
-        self.run_timer(self.minutes * 60)
+        self.run_timer((minutes or self.minutes) * 60)
         self.arm_blocker()
 
     # ---------- Bloqueio
@@ -581,19 +620,40 @@ class Window(Adw.ApplicationWindow):
         self.gained = now["xp"] - state["xp"] if game else 0
         self.rewards = rewards(state, now) if game else []
         self.mode, self.blocker, self.leaving = "done", None, None
-        self.render()
-        if (complete or self.goal_hit) and self.store.settings["confetti"]:
-            self.confetti.play()
+        self.celebrated = False
+        self.progress = [min(1, m / goal) if goal else 0
+                         for m in (before, self.store.minutes_today())]
+        auto = complete and self.store.settings["auto_break"]
+        if auto:  # vai direto para a pausa; o que rendeu aparece nos avisos
+            self.start_break()
+            for text in [self.milestone, *self.rewards]:
+                if text:
+                    self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
+        else:
+            self.render()
+        GLib.timeout_add(FADE, self.celebrate, complete, self.mode, self.timer)
         if complete:
-            auto = self.store.settings["auto_break"]
-            if auto:  # antes do aviso, porque trocar de tela silencia o som
-                self.start_break()
-                for text in [self.milestone, *self.rewards]:  # a tela do fim nem aparece
-                    if text:
-                        self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
             self.notify_user(self.milestone or "Bloco concluído",
                              "Hora da pausa." if auto else
                              "Hora de respirar. Quer fazer uma pausa?", sound="focus_sound")
+
+    def celebrate(self, complete, mode, timer):
+        """Depois da troca de tela, em sequência: barra e pontos, confete e prêmios."""
+        if (self.mode, self.timer) != (mode, timer):
+            return GLib.SOURCE_REMOVE  # a pessoa já seguiu em frente
+        if (complete or self.goal_hit) and self.store.settings["confetti"]:
+            self.confetti.play()
+        if mode == "done":
+            self.celebrated, self.animations = True, []
+            self.animate(self.done_bar, *self.progress, self.done_bar.set_fraction)
+            if self.gained:
+                self.animate(self.done_points, 0, self.gained,
+                             lambda v: self.done_points.set_label(f"+{v:.0f}"))
+            for i, prize in enumerate(self.prizes):
+                # começa abaixo de zero para um prêmio entrar depois do outro
+                self.animate(prize, -1 - i, 1, lambda v, w=prize: w.set_opacity(max(0, v)),
+                             500 + 300 * i)
+        return GLib.SOURCE_REMOVE
 
     def page_done(self):
         minutes = int(self.last_seconds // 60)
@@ -604,22 +664,31 @@ class Window(Adw.ApplicationWindow):
                             *([(f"+{self.gained}", "pontos")] if self.gained else []),
                             (len(self.captured) + self.resolved, "anotadas")):
             stat = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card", "stat"])
-            stat.append(label(str(value), "value"))
+            number = label(str(value), "value")
+            if name == "pontos":  # reserva a largura final para nada andar enquanto conta
+                number.set_width_chars(len(value))
+                number.set_label(value if self.celebrated else "+0")
+                self.done_points = number
+            stat.append(number)
             stat.append(label(name, "dim-label", "caption"))
             stats.append(stat)
         goal = self.store.goal_today()
         box = column(badge, label(self.milestone or "Bloco encerrado",
                                   "title-1"),
                      label(self.goal_left(goal) if goal else "Você começou, e isso conta."), stats)
-        if goal:
-            box.insert_child_after(Gtk.ProgressBar(
-                fraction=min(1, self.store.minutes_today() / goal), css_classes=["xp"],
-                width_request=320, halign=Gtk.Align.CENTER), stats.get_prev_sibling())
+        self.done_bar = Gtk.ProgressBar(fraction=self.progress[self.celebrated], css_classes=["xp"],
+                                        width_request=320, halign=Gtk.Align.CENTER,
+                                        visible=bool(goal))
+        box.insert_child_after(self.done_bar, stats.get_prev_sibling())
+        self.prizes = []
         if self.rewards:
             prizes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                              halign=Gtk.Align.CENTER, css_classes=["card", "reward"])
             for text in self.rewards:
                 prizes.append(label(text, "heading"))
+            self.prizes = [prizes, *list(prizes)[1:]]  # o cartão surge com o primeiro prêmio
+            for prize in self.prizes:
+                prize.set_opacity(int(self.celebrated))
             box.append(prizes)
         waiting, taken = [], set()
         for text in self.captured:  # o que foi anotado neste bloco e ainda não foi resolvido
@@ -631,14 +700,19 @@ class Window(Adw.ApplicationWindow):
         if waiting:
             box.append(label("Isto ainda importa?", "heading"))
             box.append(self.later_cards(waiting))
-        box.append(with_icon(button("", self.start_break, "suggested-action"),
-                             "media-playback-pause-symbolic",
-                             f"Pausa de {self.store.settings['break']} min"))
+        choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                          halign=Gtk.Align.CENTER)
+        choices.append(with_icon(button("", self.start_break, "suggested-action"),
+                                 "media-playback-pause-symbolic",
+                                 f"Pausa de {self.store.settings['break']} min"))
         if goal and self.store.minutes_today() < goal:
-            box.append(with_icon(button("", self.start), "media-playback-start-symbolic",
-                                 f"Mais um bloco de {self.minutes} min"))
-        box.append(with_icon(button("", self.back_to_setup), "go-previous-symbolic",
-                             "Voltar ao início"))
+            choices.append(with_icon(button("", self.start), "media-playback-start-symbolic",
+                                     f"Mais um bloco de {self.minutes} min"))
+        choices.append(with_icon(button("", self.back_to_setup), "go-previous-symbolic",
+                                 "Voltar ao início"))
+        for choice in choices:  # todos com a mesma largura
+            choice.set_halign(Gtk.Align.FILL)
+        box.append(choices)
         return box
 
     def start_break(self):
