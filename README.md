@@ -55,7 +55,6 @@ Também tem:
   pomodoro.
 - **Volta sem culpa:** depois de 3 dias ou mais sem foco, o app oferece uma meta menor, só para
   aquele dia.
-- **Som de fundo:** chuva ou ruído marrom durante o foco, em Ajustes > Som. Vem desligado.
 - **Esta semana:** uma barra por dia, cheia quando você bate a meta.
 - **Não consigo começar:** ajuda a escolher uma ação de até 2 minutos.
 - **Plano "se… então…":** o que fazer quando vier a distração. Escreva em Ajustes > Durante o
@@ -87,7 +86,7 @@ Para abrir sem instalar: `python3 -m stepdoro`.
 
 A receita está em `flatpak/`, e o GitHub gera o pacote `stepdoro.flatpak` na aba Actions. O
 Flatpak isola o app do resto do sistema, então nele não funcionam o bloqueio de apps, o lembrete
-com o app fechado e a abertura ao ligar o computador. O bloqueio de sites pela extensão continua.
+com o app fechado e a abertura ao ligar o computador.
 
 ## Atalhos
 
@@ -124,15 +123,6 @@ Em Ajustes > Bloqueio. Vale só durante o foco:
 
 Reconhece apps abertos pelo menu, dock, Snap, Flatpak ou terminal.
 
-## Extensão do Firefox
-
-Bloqueia sites. Fica em `extensao/` e funciona sozinha ou junto com o app: para isso, ligue
-"Conectar à extensão do Firefox" em Ajustes > Bloqueio. A conexão não sai do computador.
-
-Para testar: `about:debugging#/runtime/this-firefox` > "Carregar extensão temporária" >
-`extensao/manifest.json`. Ela some ao reiniciar o Firefox; para ficar permanente precisa
-ser assinada em addons.mozilla.org.
-
 ## Seus dados
 
 Horas de foco, metas, anotações e ajustes ficam só neste computador, em
@@ -153,7 +143,6 @@ antigo fica em `dados-com-tarefas.json`, na mesma pasta.
 | Pasta | O que tem |
 | --- | --- |
 | `stepdoro/` | O aplicativo |
-| `extensao/` | A extensão do Firefox |
 | `flatpak/` | A receita do pacote Flatpak |
 | `tests/` | Os testes, que o GitHub roda a cada envio |
 | `docs/` | As imagens deste README |

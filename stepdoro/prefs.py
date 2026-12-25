@@ -7,15 +7,13 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk
 from . import autostart, reminder
 from .core import CHOICES, GOAL_MAX, SANDBOX, TIMES, clean_backup, parse_presets
 from .days import WEEKDAYS, duration
-from .sound import Ambient, play_sound
+from .sound import play_sound
 from .style import PALETTES
 
 SOUND_NAMES = ("Conquista (jogo antigo)", "Nova fase (jogo antigo)", "Brilho", "Marimba", "Sino",
                "Chamado")
 FLATPAK = "Não disponível na versão Flatpak"
 NAMES = {
-    "ambient": ("Som de fundo", ("Nenhum", "Chuva", "Ruído marrom")),
-    "ambient_volume": ("Volume do som de fundo", ("Baixo", "Médio", "Alto")),
     "focus_sound": ("Fim do foco", SOUND_NAMES),
     "break_sound": ("Fim da pausa", SOUND_NAMES),
     "theme": ("Tema", ("Branco", "Preto")),
@@ -327,24 +325,7 @@ def open_prefs(window):
           switch("confetti", "Confete", "Comemora quando o tempo do bloco acaba"))
     sound = switch("sound", "Tocar som",
                    "Repete até você voltar ao Stepdoro, no máximo 6 vezes")
-    preview = Ambient()
-
-    def listen_ambient(*_):
-        preview.stop()
-        if store.settings["ambient"] != "none" and window.mode != "running":
-            preview.play(store.settings["ambient"], store.settings["ambient_volume"])
-            GLib.timeout_add_seconds(5, stop_preview, preview.process)
-
-    def stop_preview(process):
-        if preview.process is process:  # outra escolha começou uma prévia nova
-            preview.stop()
-        return GLib.SOURCE_REMOVE
-    background = combo("ambient"), combo("ambient_volume")
-    background[0].set_subtitle("Toca só durante o foco")
-    for row in background:
-        row.connect("notify::selected", listen_ambient)
-    dialog.connect("closed", lambda *_: preview.stop())
-    group("Som", *background, sound, sound_combo("focus_sound"), sound_combo("break_sound"))
+    group("Som", sound, sound_combo("focus_sound"), sound_combo("break_sound"))
 
     ready = autostart.available()
     login = Adw.SwitchRow(title="Abrir ao ligar o computador", active=autostart.enabled(),
@@ -382,11 +363,9 @@ def open_prefs(window):
     apps.connect("activated", lambda *_: dialog.push_subpage(apps_page(window, count)))
     blocking = (switch("block", "Bloquear apps durante o foco",
                        "Avisa 5 segundos antes de fechar. Salve seu trabalho."),
-                apps,
-                switch("browser", "Conectar à extensão do Firefox",
-                       "Bloqueia sites junto com o foco. A conexão não sai do computador."))
+                apps)
     for row in blocking:  # sem atalho para burlar no meio do bloco
-        row.set_sensitive(not window.locked() and not (SANDBOX and row is not blocking[2]))
+        row.set_sensitive(not window.locked() and not SANDBOX)
     if SANDBOX:
         blocking[0].set_subtitle(FLATPAK)
     group("Bloqueio", *blocking)

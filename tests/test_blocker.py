@@ -1,13 +1,9 @@
-import json
 import signal
 import tempfile
 import unittest
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 from stepdoro.blocker import Blocker, matches, runs, scan
-from stepdoro.bridge import Bridge
 
 
 class BlockerTest(unittest.TestCase):
@@ -64,16 +60,6 @@ class BlockerTest(unittest.TestCase):
         b.poll()
         self.assertEqual(warned[-1], ("jogo", False))
         self.assertEqual(len(killed), 1)
-
-    def test_bridge(self):
-        bridge = Bridge(lambda: {"focus": True, "seconds": 5}, port=0)
-        self.addCleanup(bridge.stop)
-        url = f"http://127.0.0.1:{bridge.server.server_port}/status"
-        with urllib.request.urlopen(url) as r:
-            self.assertEqual(json.load(r), {"focus": True, "seconds": 5})
-            self.assertIsNone(r.headers["Access-Control-Allow-Origin"])
-        with self.assertRaises(urllib.error.HTTPError):
-            urllib.request.urlopen(urllib.request.Request(url, headers={"Host": "mau.example"}))
 
 
 if __name__ == "__main__":

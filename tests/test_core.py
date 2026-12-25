@@ -85,7 +85,7 @@ class CoreTest(unittest.TestCase):
 
     def test_sounds_exist(self):
         folder = Path(__file__).parent.parent / "stepdoro"
-        for name in (*SOUNDS, "rain", "brown"):
+        for name in SOUNDS:
             self.assertTrue((folder / f"{name}.wav").exists(), name)
         self.assertEqual(clean_settings({"focus_sound": "x"})["focus_sound"], "conquista")
 

@@ -13,8 +13,7 @@ DEFAULTS = {
     "minutes": 25, "presets": [5, 10, 15, 25, 30, 40, 50, 60], "break": 5, "auto_break": False,
     "halfway": False, "plan_text": "", "sound": True, "focus_sound": "conquista",
     "break_sound": "voltar", "confetti": True, "days": True,
-    "ambient": "none", "ambient_volume": "medium",
-    "block": False, "blocked": [], "browser": False,
+    "block": False, "blocked": [],
     "version": 3,
     "game": True,
     "remind": False, "remind_times": ["19:00"] * 7,  # de segunda a domingo; "" é sem lembrete
@@ -24,8 +23,6 @@ GOAL_MAX = 16 * 60
 TIMES = tuple(f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30))
 SOUNDS = ("conquista", "fase", "brilho", "marimba", "sino", "voltar")
 CHOICES = {
-    "ambient": ("none", "rain", "brown"),
-    "ambient_volume": ("low", "medium", "high"),
     "focus_sound": SOUNDS,
     "break_sound": SOUNDS,
     "theme": ("light", "black"),

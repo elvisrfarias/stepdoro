@@ -1,7 +1,7 @@
 # Gera o pacote: flatpak-builder --user --install --force-clean build flatpak/io.github.stepdoro.Stepdoro.yml
 id: io.github.stepdoro.Stepdoro
 runtime: org.gnome.Platform
-runtime-version: '49'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 command: stepdoro
 finish-args:
@@ -10,7 +10,6 @@ finish-args:
   - --share=ipc
   - --device=dri
   - --socket=pulseaudio
-  - --share=network  # só para a extensão do Firefox, em 127.0.0.1
 modules:
   - name: stepdoro
     buildsystem: simple

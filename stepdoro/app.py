@@ -12,7 +12,6 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
 from . import reminder  # noqa: E402
 from .blocker import GRACE, Blocker  # noqa: E402
-from .bridge import Bridge  # noqa: E402
 from .confetti import Confetti  # noqa: E402
 from .core import SANDBOX, Store, Timer  # noqa: E402
 from .days import days_card, duration, week_card  # noqa: E402
@@ -20,7 +19,7 @@ from .face import Face  # noqa: E402
 from .game import blocks_left, headline, milestone, rewards, summary  # noqa: E402
 from .period import PeriodDialog  # noqa: E402
 from .prefs import open_goals, open_prefs  # noqa: E402
-from .sound import Ambient, play_sound  # noqa: E402
+from .sound import play_sound  # noqa: E402
 from .style import Style  # noqa: E402
 from .trophies import TrophiesDialog, game_card  # noqa: E402
 
@@ -135,7 +134,7 @@ class Window(Adw.ApplicationWindow):
         self.store, self.timer = store, None
         self.mode, self.captured = "setup", []
         self.expanded, self.first_step, self.tick_id = set(), "", 0
-        self.blocker = self.leaving = self.bridge = None
+        self.blocker = self.leaving = None
         self.ticks = 0
         self.minutes = store.settings["minutes"]  # só deste bloco; o padrão fica nos ajustes
         self.style = Style()
@@ -150,7 +149,7 @@ class Window(Adw.ApplicationWindow):
         self.hide_id, self.pointer = 0, None
         self.sound_id = 0
         self.headline, self.saved_at = None, 0
-        self.ambient, self.extra = Ambient(), False
+        self.extra = False
         self.intent, self.answer = "", None  # no que focar; não fica salvo
         header = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Stepdoro"))
         header.pack_start(icon_button("emblem-system-symbolic", "Ajustes (Ctrl+,)",
@@ -193,7 +192,6 @@ class Window(Adw.ApplicationWindow):
         begin = Gio.SimpleAction.new("start-block", None)
         begin.connect("activate", lambda *_: self.start_from_notification())
         app.add_action(begin)
-        self.update_bridge()
         self.recover_block()
         self.render()
 
@@ -262,8 +260,6 @@ class Window(Adw.ApplicationWindow):
 
     def apply_settings(self):
         self.style.apply(self.store.settings)
-        self.update_bridge()
-        self.update_ambient()
         self.render()
 
     def start_shortcut(self):
@@ -519,15 +515,6 @@ class Window(Adw.ApplicationWindow):
         self.blocker = self.leaving = None
         self.run_timer((minutes or self.minutes) * 60)
         self.arm_blocker()
-        self.update_ambient()
-
-    def update_ambient(self):
-        """Toca só com o relógio do foco andando."""
-        name = self.store.settings["ambient"]
-        if self.mode == "running" and not self.timer.paused and name != "none":
-            self.ambient.play(name, self.store.settings["ambient_volume"])
-        else:
-            self.ambient.stop()
 
     # ---------- Bloqueio
     def arm_blocker(self):
@@ -577,21 +564,6 @@ class Window(Adw.ApplicationWindow):
                 f"Saindo em {max(0, math.ceil(self.leaving - time.monotonic()))} s. Ficar?")
         else:
             self.leave_button.set_icon_name("media-playback-stop-symbolic")
-
-    def update_bridge(self):
-        wanted = self.store.settings["browser"]
-        if wanted and not self.bridge:
-            try:
-                self.bridge = Bridge(self.status)
-            except OSError:
-                self.toasts.add_toast(Adw.Toast(title="Não consegui conectar à extensão."))
-        elif not wanted and self.bridge:
-            self.bridge.stop()
-            self.bridge = None
-
-    def status(self):
-        focus = self.mode == "running"
-        return {"focus": focus, "seconds": math.ceil(self.timer.remaining) if focus else 0}
 
     def run_timer(self, seconds):
         self.stop_tick()
@@ -708,7 +680,6 @@ class Window(Adw.ApplicationWindow):
 
     def toggle_pause(self):
         self.timer.toggle()
-        self.update_ambient()
         self.update_pause()
         self.update_clock()
 
@@ -735,7 +706,6 @@ class Window(Adw.ApplicationWindow):
         self.gained = now["xp"] - state["xp"] if game else 0
         self.rewards = rewards(state, now) if game else []
         self.mode, self.blocker, self.leaving = "done", None, None
-        self.update_ambient()
         self.celebrated = False
         self.progress = [min(1, m / goal) if goal else 0
                          for m in (before, self.store.minutes_today())]
@@ -987,10 +957,7 @@ class Window(Adw.ApplicationWindow):
             return True
         self.stop_sound()
         self.stop_tick()
-        self.ambient.stop()
         self.get_application().withdraw_notification("timer")
-        if self.bridge:
-            self.bridge.stop()
         if self.mode == "running":
             self.store.log_block(self.timer.elapsed, False, self.timer.paused_seconds,
                                  not self.extra)
